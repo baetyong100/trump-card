@@ -100,6 +100,7 @@ dialog input[type=range]{width:100%;height:36px;accent-color:var(--paper)}
 #sn .th:after{right:100%;top:2px;--x1:62px;--y1:52px;--x2:38px;--y2:42px;--x3:16px;--y3:32px}
 #play .th.on{opacity:1;transform:none}
 .th i{color:transparent;font-style:normal}
+@media(max-width:899px){.bub.long,.th.long{font-size:.93rem;line-height:1.45}}
 .bub i{color:transparent;text-shadow:none;font-style:normal}
 .seat.talk .av{transform:scale(1.08);box-shadow:0 0 0 4px rgba(251,250,246,.3)}
 .seat.won .av{transform:translateY(-6px) scale(1.1)}
@@ -244,7 +245,7 @@ maid:{label:'도둑잡기',desc:'끝까지 조커(도둑)를 쥔 쪽이 패배',
 2. 서로 다른 숫자 3~4개를 골라 P와 N이 한 장씩, 무늬만 다르게 갖는다. 조커 X는 한쪽에만 더 준다.
 3. 조커 없는 쪽부터 번갈아 상대 손에서 한 장을 안 보고 뽑는다. 같은 숫자가 손에 있으면 두 장을 버리고, 조커면 그대로 갖는다.
 4. 한쪽 손이 비면 끝. 손이 빈 쪽이 이긴다.
-5. 누가 조커를 쥐었는지는 둘 다 알지만 몇 번째 카드인지는 쥔 쪽만 안다.«8| 쥔 쪽은 뽑아 가게 꾀고, 뽑는 쪽은 표정을 읽어 피한다.»`,
+5. 누가 조커를 쥐었는지는 둘 다 알지만 몇 번째 카드인지는 쥔 쪽만 안다.«6| 쥔 쪽은 뽑아 가게 꾀고, 뽑는 쪽은 표정을 읽어 피한다.»`,
  demo:`N말:조커가 누구한테 있을까?|P카드:S4,H9,DQ|N카드:C4,D9,X,SQ|P속마음:나한텐 없어. 그럼 쟤다.|P말:네 얼굴에 써 있는데.|P뽑기:C4|P버림:C4,S4|N뽑기:H9|N버림:H9,D9|N말:이제 두 장. 골라 봐.|N속마음:왼쪽은 안 돼. 왼쪽만 아니면.|P말:왼쪽 볼 때 숨 멈췄지?|P뽑기:SQ|P버림:SQ,DQ|공개|승리:P|N말:숨 좀 쉬게 해 주지.|P말:쉬어. 조커랑 같이.`},
 one:{label:'원카드',desc:'2와 A는 공격, J는 한 번 더',ex:'N말: {말} / P카드: H4, S9, C2, DJ / N카드: D9, HK, S7, C5 / 공용: H7 / P버림: H4 / N버림: HK / N말: {말} / P카드: C8 / N카드: D3 / {계속} / P행동: 원카드! / N속마음: {생각} / P버림: C2 / 승리: P',held:true,flow:`1. 네 장씩 받고 공용으로 한 장을 깐다. 상대 손은 장수만 보인다.
 2. P부터 번갈아, 맨 위 카드와 무늬나 숫자가 같은 카드 한 장을 버림으로 낸다. 없으면 한 장 받고 차례를 넘긴다.
@@ -560,7 +561,8 @@ ${G.flow}
 - 카드는 섞은 52장에서 무작위로 뽑고 두 번 쓰지 마. 승자를 미리 정하지 말고 나온 카드대로 따져.«3| 섞기 숫자: ${mix}»
 
 [대사]
-- 말 ${pc?'8~12':'5~7'}개, 속마음(말과 다른 진심) ${pc?'4~6':'3~4'}개를 사이사이에. 각 40자 이내.«2| 떠보기, 침묵, 말실수로 긴장을 쌓아.»
+- 말 ${pc?'8~12':'5~7'}개, 속마음(말과 다른 진심) ${pc?'4~6':'3~4'}개를 사이사이에. 글자 수를 맞추려고 줄이지 말고 한두 문장으로 온전히 끝맺어(길어도 60자).«2| 떠보기, 침묵, 말실수로 긴장을 쌓아.»
+- 번역투 말고 한국인이 실제로 하는 말로 써. 누구 얘기인지 분명하게.«8| 손에 든 카드는 '손'이 아니라 '패'라고 해(패가 좋다, 패가 안 붙는다).»
 - 말과 속마음에 카드 숫자, 합, 족보를 쓰지 마. "괜찮은데", "불안하다"처럼 느낌으로만.
 - ${{bj:'P는 N의 덮인 카드를 모른다.',indian:'둘 다 자기 카드를 모른다.',bacc:'덮인 카드는 둘 다 모른다.',high:'덮인 카드는 둘 다 모른다.'}[g]||'서로 상대의 패를 모른다.'} 아는 듯이 굴지 말고 표정과 행동을 보고 짐작만 해.${cfg.extra.trim()?'\n- '+cfg.extra.trim().replace(/\s+/g,' '):''}
 
@@ -650,7 +652,7 @@ async function start(o,rec){
   const cap=t=>{const c=$('cap');c.className='';c.textContent=t;void c.offsetWidth;c.className='go'};
   const calmMind=()=>{for(const w of['n','p'])$('t'+w).className='th'};calmMind();
   async function speak(e){const t=e.x;if(!t)return;calmMind();const el=$((e.think?'t':'b')+e.w),ot=$('b'+other(e.w)),ch=[...t];
-    $('live').textContent=`${name[e.w]}${e.think?' 속마음':''}: ${t}`;ot.classList.add('old');if(e.think)$('b'+e.w).classList.remove('old');el.className=e.think?'th on':'bub on';$('s'+e.w).classList.toggle('talk',!e.think);$('s'+other(e.w)).classList.remove('talk');
+    $('live').textContent=`${name[e.w]}${e.think?' 속마음':''}: ${t}`;ot.classList.add('old');if(e.think)$('b'+e.w).classList.remove('old');el.className=(e.think?'th on':'bub on')+(ch.length>(e.think?26:34)?' long':'');$('s'+e.w).classList.toggle('talk',!e.think);$('s'+other(e.w)).classList.remove('talk');
     if(e.tense){G3?.mood(1);G3?.view(e.w==='n'?'n':'p');if(!r.skip)thump()}
     let full=false;for(let i=1;i<=ch.length&&!r.dead;i++){if(r.skip||full||CALM)i=ch.length;el.innerHTML='<span>'+esc(ch.slice(0,i).join(''))+'<i>'+esc(ch.slice(i).join(''))+'</i></span>';if(i<ch.length){const a=performance.now(),w=/[.!?…,]/.test(ch[i-1])?170:45;await hold(w);if(performance.now()-a<w-12)full=true}}
     await hold(900+ch.length*48);if(e.think&&r.skip)calmMind();$('s'+e.w).classList.remove('talk')}
