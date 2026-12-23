@@ -515,7 +515,7 @@ function promptText(){
   const need={bj:'카드 행동 공개',draw:'카드 버림 행동 공개',holdem:'카드 공용 행동 공개',indian:'카드 행동 공개',bacc:'카드 공개',high:'카드 공개',maid:'카드 뽑기 버림',one:'카드 공용 버림 행동'}[g].split(' ');
   const words=[`${cfg.pcTalk?'N말:대사, P말:대사, N속마음:생각, P속마음:생각':'N말:대사, N속마음:생각'}`,...need.map(k=>({카드:'P카드:SA,H10 (받은 카드)',행동:`P행동:${g==='bj'?'히트':g==='one'?'원카드!':'콜'}`,공개:g==='bj'||g==='bacc'?'N공개, P공개':'공개',버림:'P버림:S4,H9',뽑기:'P뽑기:D9 (상대 카드) / P손패:S4,X (매 차례 양쪽 다)',공용:'공용:S5'}[k])),g==='bj'||g==='holdem'||g==='indian'||g==='bacc'||g==='draw'?'승리:N 또는 P 또는 무':'승리:N 또는 P'];
   const mix=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x%13+1).join(' ');
-  const out=txt?`게임: ${g}\nNPC: ${n||'{NPC 이름}'}\nPC: ${p||'{PC 이름}'}\nN말: {대사}\nP카드: {받은 카드}\n{승리 뒤 대사까지 한 줄에 한 단계씩}`
+  const out=txt?`게임: ${g} / NPC: ${n||'{NPC 이름}'} / PC: ${p||'{PC 이름}'} / N말: {대사} / P카드: {받은 카드} / {승리 뒤 대사까지 이어서} / 끝`
     :`[결과 보기](${base()}#g=${g}&n=${n?us(n):'{NPC+이름}'}&p=${p?us(p):'{PC+이름}'}&t={첫+단계}/{다음+단계}/{끝까지+이어서})`;
   return fit(`(OOC: 역할극을 멈추고 ${n||'네 캐릭터(NPC)'}, ${p||'내 캐릭터(PC)'} 둘의 ${G.label} 한 판을 네가 진행해 줘. 카드, 행동, 승패, 대사를 모두 정해 아래 ${txt?'형식의 기록으로 남겨':'링크 안에 기록해 줘'}.
 
@@ -533,7 +533,7 @@ function promptText(){
 ${G.flow}
 
 [단계] N은 NPC, P는 PC. 일어난 순서대로.
-${txt?words.join('\n').replace(' / P손패','\nP손패'):words.join(' / ')}
+${words.join(' / ')}
 N도 똑같이. 카드 단계에는 새로 받은 카드만, 숨긴 카드도 XX 말고 진짜 카드로 적어.
 카드는 무늬(S♠ H♥ D♦ C♣)+숫자(A, 2~10, J, Q, K).
 
@@ -545,11 +545,11 @@ ${cfg.story==='none'?'':`[묘사]
 - 기록 밑에 이 판의 상황을 평소 롤플레이 문체로 길고 생생하게 써.«4| 공간, 표정, 손짓, 시선까지.» ${cfg.story==='all'?'기록의 진행과 승패에 맞춰 끝난 뒤의 여운까지 담아.':'승패와 숨긴 카드는 밝히지 말고 공개 직전에서 멈춰.'}
 
 `}[출력]
-${txt?'맨 위에 기록(``` 안에)':'맨 위에 완성한 링크([결과 보기](https로 시작)'}${cfg.story==='none'?'만 쓰고 결과는 따로 말하지 마.':', 그 밑에 묘사.'} {}는 내용으로 채워.${txt?' 기록은 한 줄에 한 단계씩만 쓰고, 띄어쓰기와 문장부호(, . ! ? …)를 꼭 지켜.':` 링크는 한 줄로, 단계는 /로만 구분.
+${txt?'맨 위에 기록':'맨 위에 완성한 링크([결과 보기](https로 시작)'}${cfg.story==='none'?'만 쓰고 결과는 따로 말하지 마.':', 그 밑에 묘사.'} {}는 내용으로 채워.${txt?' 기록은 줄바꿈이나 코드 블록 없이 한 문단으로 이어 쓰고 단계 사이만 / 로 나눠. 띄어쓰기와 문장부호(, . ! ? …)를 꼭 지켜.':` 링크는 한 줄로, 단계는 /로만 구분.
 기록의 띄어쓰기는 반드시 +로 적어. 예: N말:잠깐,+그냥은+안+넘어가!
 문장부호(, . ! ? …)는 꼭 써. 괄호와 따옴표, / & # % * _ 만 금지.`}
 
-${txt?'```\n'+out+'\n```':out}${cfg.story==='none'?'':'\n\n{묘사}'})`)}
+${out}${cfg.story==='none'?'':'\n\n{묘사}'})`)}
 
 /* ───────── 결과 읽기 ───────── */
 const dec=s=>{try{return decodeURIComponent(s)}catch{return s}};
@@ -559,7 +559,7 @@ function parse(t){
   if(!m&&/%23g%3d/i.test(t))m=dec(t).match(/#(g=[^\n)>`"\]]+)/);
   if(m){const i=m[1].indexOf('&t='),head=i<0?m[1]:m[1].slice(0,i);head.split('&').forEach(kv=>{const j=kv.indexOf('='),k=kv.slice(0,j).trim(),v=kv.slice(j+1);if(k==='g')o.g=dec(v);else if(k==='n'||k==='p')o[k]=tidy(v,1)});
     if(i<0)return/[&]1=/.test(m[1])?'old':null;raw=dec(m[1].slice(i+3)).split('/')}
-  else{let end=false;t.split('\n').forEach(x=>{if(end)return;if(/^\s*(```|---|\[?묘사)/.test(x)&&raw.some(y=>/카드\s*[:：]/.test(y))){end=true;return}x=x.replace(/\*\*|`/g,'').replace(/^[\s>\-•*(]*(\d+[.)]\s+)?/,'');const a=x.match(/^(게임|NPC|PC)\s*[:：]\s*(.+)$/i);
+  else{let end=false;t.replace(/\s*\/\s*\+?\s*(?=(?:게임|NPC|PC)\s*[:：]|(?:NPC|PC|N|P)?\s*(?:속마음|생각|손패|말|대사|카드|버림|뽑기|행동|공개|공용|승리)\s*(?:[:：/\n,]|$)|끝)/g,'\n').split('\n').forEach(x=>{if(end)return;if(/^\s*끝[\s.)/]*$/.test(x)&&raw.length){end=true;return}x=x.replace(/\s*\/\s*$/,'');if(/^\s*(```|---|\[?묘사)/.test(x)&&raw.some(y=>/카드\s*[:：]/.test(y))){end=true;return}x=x.replace(/\*\*|`/g,'').replace(/^[\s>\-•*(]*(\d+[.)]\s+)?/,'');const a=x.match(/^(게임|NPC|PC)\s*[:：]\s*(.+)$/i);
     if(!a)raw.push(x);else if(a[1]==='게임')o.g=a[2];else o[a[1].toUpperCase()==='NPC'?'n':'p']=tidy(a[2])})}
   if(!m){raw=raw.flatMap(l=>(l.match(/\/\s*\+?\s*(NPC|PC|N|P)?\s*(말|속마음|카드|버림|뽑기|행동|공개|공용|승리)/g)||[]).length>1?l.split('/'):[l]);if(raw.filter(l=>/[^\s+]\+[^\s+]/.test(l)).length>1)m=true}
   raw=raw.flatMap(l=>/공개\s*[,+]+\s*(N|P)/.test(l)?l.split(/,/):[l]);
