@@ -41,6 +41,11 @@ button,summary{cursor:pointer}
 .games button:hover{border-color:var(--text)}
 .games button[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:600}
 .desc{width:fit-content;margin:10px auto 12px;padding:3px 14px;border-radius:9px;background:var(--deep);text-align:center}
+.deal{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;max-width:100%;margin:0 auto 14px;padding:4px 6px 4px 16px;border-radius:12px;background:var(--deep);font-weight:500}
+.deal button{min-height:44px;min-width:76px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 14px;border-radius:9px;border:0;background:transparent;color:var(--dim)}
+.deal button[aria-pressed=true]{background:var(--back);color:#fff;font-weight:600}
+.who .dt{font-size:.8rem;font-weight:600;color:#f0c878}
+.dt:empty{display:none}
 .two{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}
 .two .btn{min-height:58px;font-size:1.06rem}
 .hint{background:var(--deep);border-radius:9px;padding:9px 12px;color:var(--dim);font-size:.92rem;margin-top:12px;text-align:center;min-height:3.2em}
@@ -152,6 +157,7 @@ body:has(#play.done:not([hidden])) #toast{bottom:calc(230px + env(safe-area-inse
   <div class="gap"></div>
   <div class="games" id="games" role="group" aria-label="게임 선택"></div>
   <p class="desc" id="desc"></p>
+  <div class="deal" role="group" aria-labelledby="dlab"><span id="dlab">딜러</span><button id="dln"></button><button id="dlp"></button></div>
   <div class="two"><button class="btn main" id="copy">OOC 복사</button><button class="btn" id="paste">결과 붙여넣기</button></div>
   <p class="hint" id="hint" role="status"></p>
   <details id="edit"><summary>수정하기</summary>
@@ -171,9 +177,9 @@ body:has(#play.done:not([hidden])) #toast{bottom:calc(230px + env(safe-area-inse
 
 <main id="play" hidden>
   <div class="bar"><button id="back">처음으로</button><b id="gname"></b><button id="snd"></button></div>
-  <section class="seat" id="sn"><button class="av" id="an"></button><div class="box"><div class="who"><b id="nn"></b><span id="ln"></span></div><div class="lay"><div class="bub" id="bn" aria-hidden="true"></div><div class="th" id="tn" aria-hidden="true"></div></div></div></section>
+  <section class="seat" id="sn"><button class="av" id="an"></button><div class="box"><div class="who"><b id="nn"></b><span class="dt" id="dn"></span><span id="ln"></span></div><div class="lay"><div class="bub" id="bn" aria-hidden="true"></div><div class="th" id="tn" aria-hidden="true"></div></div></div></section>
   <div id="cap"></div><div id="ver" role="status"></div>
-  <section class="seat" id="sp"><button class="av" id="ap"></button><div class="box"><div class="who"><b id="np"></b><span id="lp"></span></div><div class="lay"><div class="bub" id="bp" aria-hidden="true"></div><div class="th" id="tp" aria-hidden="true"></div></div></div></section>
+  <section class="seat" id="sp"><button class="av" id="ap"></button><div class="box"><div class="who"><b id="np"></b><span class="dt" id="dp"></span><span id="lp"></span></div><div class="lay"><div class="bub" id="bp" aria-hidden="true"></div><div class="th" id="tp" aria-hidden="true"></div></div></div></section>
   <div class="acts" id="acts"></div>
   <div class="sr" id="live" aria-live="polite"></div>
 </main>
@@ -290,8 +296,8 @@ function fixMaid(steps){
 }
 
 /* steps: [{w:'n'|'p'|'', v:'말'|'카드'|'버림'|'뽑기'|'행동'|'공개'|'공용'|'승리', x}] */
-function direct(g,steps){
-  let fixed=false;if(g==='maid')({steps,fixed}=fixMaid(steps));const ev=[],put=(t,o)=>ev.push({t,...o}),H={n:[],p:[]},B=[],open={n:false,p:false},hid=new Set(),count={},W={n:0,p:0},log={n:[],p:[]},held=!!GAMES[g].held;
+function direct(g,steps,D='n'){ // D: 딜러(바카라는 뱅커)
+  let fixed=false;if(g==='maid')({steps,fixed}=fixMaid(steps));const ev=[],put=(t,o)=>ev.push({t,...o}),H={n:[],p:[]},B=[],open={n:false,p:false},hid=new Set(),count={},W={n:0,p:0},log={n:[],p:[]},held=!!GAMES[g].held,turnOrder=held?['p','n']:[other(D),D];
   let win='',ended=false,dup=[];const lab=(w,text)=>put('lab',{w,text});
   const id=c=>{const k=count[c]=(count[c]||0)+1;if(k>1&&c!=='X'&&!dup.includes(c))dup.push(c);return k>1?c+'~'+k:c};
   const face=w=>g==='indian'?w==='n':held?w==='p':g==='bj';
@@ -302,14 +308,14 @@ function direct(g,steps){
     else if(g==='draw'){if(seen&&h.length===5)lab(w,eval5(h).name)}
     else if(g==='holdem'){if(seen&&h.length===2&&B.length>=3)lab(w,best([...h,...B]).name)}
     else if(g==='one'||g==='maid')lab(w,`${h.length}장`)}};
-  const reveal=w=>{const c=H[w].filter(c=>hid.has(c));open[w]=true;if(c.length||held&&H[w].length)put('turn',{c:H[w].filter(x=>held||hid.has(x)),slow:w==='n'||g==='indian'||g==='bacc',w});H[w].forEach(c=>hid.delete(c))};
+  const reveal=w=>{const c=H[w].filter(c=>hid.has(c));open[w]=true;if(c.length||held&&H[w].length)put('turn',{c:H[w].filter(x=>held||hid.has(x)),slow:(held?w==='n':w===D)||g==='indian'||g==='bacc',w});H[w].forEach(c=>hid.delete(c))};
   const judge=()=>{try{const f={bj:h=>{const s=bjSum(h);return s>21?[0]:[s,s===21&&h.length===2?1:0]},bacc:h=>[bcSum(h)],indian:h=>[val(rk(h[0]))],draw:h=>h.length===5?eval5(h).score:null,holdem:h=>h.length===2&&B.length===5?best([...h,...B]).score:null}[g];
     if(g==='high')return W.n>W.p?'n':W.p>W.n?'p':'';if(g==='one')return!H.p.length?'p':!H.n.length?'n':'';if(g==='maid')return H.n.some(c=>c[0]==='X')?'p':H.p.some(c=>c[0]==='X')?'n':'';
-    if(!H.n.length||!H.p.length)return'';if(g==='bj'&&bjSum(H.p)>21)return'n';const a=f(H.p),b=f(H.n);if(!a||!b)return'';const c=cmp(a,b);return c>0?'p':c<0?'n':'d'}catch{return''}};
+    if(!H.n.length||!H.p.length)return'';if(g==='bj'&&bjSum(H[other(D)])>21)return D;const a=f(H.p),b=f(H.n);if(!a||!b)return'';const c=cmp(a,b);return c>0?'p':c<0?'n':'d'}catch{return''}};
   const pairs=()=>{for(const w of['p','n'])for(;;){const h=H[w],a=h.find((c,i)=>c[0]!=='X'&&h.findIndex(d=>rk(d)===rk(c))<i);if(!a)break;const b=h.find(d=>rk(d)===rk(a)),two=[b,a];H[w]=h.filter(c=>!two.includes(c));two.forEach(c=>hid.delete(c));put('move',{c:two,to:'pile',face:true})}};
   let fold='';
   const finish=x=>{if(ended)return;ended=true;if(g==='maid'){pairs();for(const w of['n','p']){const j=H[w].filter(c=>c[0]==='X');if(j.length&&w==='n')put('turn',{c:j,slow:true,w})}}
-    if(!fold)for(const w of['p','n'])if(!open[w]&&(g==='one'||g==='maid'?false:held||H[w].some(c=>hid.has(c))))reveal(w);labels();
+    if(!fold)for(const w of turnOrder)if(!open[w]&&(g==='one'||g==='maid'?false:held||H[w].some(c=>hid.has(c))))reveal(w);labels();
     const real=fold||judge();win=g==='maid'&&real?real:x||real;if(g==='maid'&&real&&real!=='d')lab(other(real),'조커를 쥠');let key=[];
     if((win==='n'||win==='p')&&!fold){if(g==='draw'&&H[win].length===5)key=eval5(H[win]).key;if(g==='holdem'&&H[win].length===2&&B.length===5)key=best([...H[win],...B]).key}
     direct.real=real;direct.odd=x&&real&&x!==real?real:'';put('end',{win,key})};
@@ -317,9 +323,9 @@ function direct(g,steps){
     if(v==='말'||v==='속마음'){if(x)put('say',{w,x,think:v==='속마음'})}
     else if(v==='카드'&&w&&!ended){
       if(g==='high'&&open.n&&open.p&&H.n.length){put('move',{c:[...H.n,...H.p],to:'muck',face:true});H.n=[];H.p=[];open.n=open.p=false}
-      if(g==='bacc'&&H[w].length>=2){for(const k of['p','n'])if(!open[k]&&H[k].length>=2)reveal(k);labels()} // 세 번째 카드는 양쪽을 공개한 뒤에 받는다
-      if(g==='bj'&&w==='n'&&H.n.length>=2&&!open.n){reveal('n');labels()}
-      const many=cs.length>1;for(const c of cs){const k=id(c),first=H[w].length;let f=face(w);if(g==='bj'&&w==='n'&&first===1&&!open.n)f=false;
+      if(g==='bacc'&&H[w].length>=2){for(const k of turnOrder)if(!open[k]&&H[k].length>=2)reveal(k);labels()} // 세 번째 카드는 양쪽을 공개한 뒤에 받는다
+      if(g==='bj'&&w===D&&H[D].length>=2&&!open[D]){reveal(D);labels()}
+      const many=cs.length>1;for(const c of cs){const k=id(c),first=H[w].length;let f=face(w);if(g==='bj'&&w===D&&first===1&&!open[D])f=false;
         H[w].push(k);const third=g==='bacc'&&open[w];if(!f)hid.add(k);put('deal',{w,c:k,face:f,slow:!many&&!held&&f&&first>1,fast:many&&g==='one'});if(third){put('turn',{c:[k],slow:true,w});hid.delete(k)}}labels()}
     else if(v==='버림'&&w){const got=[],miss=[];for(const c of cs){const k=H[w].find(h=>h.split('~')[0]===c);if(k){H[w].splice(H[w].indexOf(k),1);got.push(k);hid.delete(k)}else miss.push(c)}
       const to=g==='one'||g==='maid'?'pile':'muck';if(got.length)put('move',{c:got,to,face:to==='pile'});if(to==='pile'&&g!=='maid')for(const c of miss){ // 손에 없는 카드를 냈다면 손의 한 장을 그 카드로 본다
@@ -329,7 +335,7 @@ function direct(g,steps){
     else if(v==='공용'){for(const c of cs){const k=id(c);if(g==='one')put('deal',{w:'pile',c:k,face:true});else if(B.length<5){B.push(k);put('deal',{w:'b',c:k,face:false})}}
       if(g==='holdem'&&cs.length){put('cap',{text:B.length<=3?'플랍':B.length===4?'턴':'리버'});put('turn',{c:B.slice(-cs.length),each:1,slow:B.length===5,w:'b'})}labels()}
     else if(v==='행동'&&w){const t=x.replace(/[.\s]+$/,'').slice(0,20);if(!t)continue;put('act',{w,text:t,chips:/올인|전부|다 걸/.test(t)?7:/베팅|벳|배팅|레이즈|콜|판돈|걸/.test(t)?3:0});if(/폴드|다이|포기/.test(t))fold=other(w)}
-    else if(v==='공개'&&!ended){for(const k of w?[w]:['p','n'])reveal(k);labels();
+    else if(v==='공개'&&!ended){for(const k of w?[w]:turnOrder)reveal(k);labels();
       if(g==='high'&&open.n&&open.p&&H.n.length&&H.p.length){const a=val(rk(H.p[0])),b=val(rk(H.n[0])),k=a>b?'p':a<b?'n':'';if(k)W[k]++;log.n.push(show(H.n[0]));log.p.push(show(H.p[0]));lab('n',`${W.n}승`);lab('p',`${W.p}승`);if(!k)put('cap',{text:'같은 숫자, 다시'})}}
     else if(v==='승리')finish(/무|비김|draw/i.test(x)?'d':/^\s*(n|npc)\b/i.test(x)?'n':/^\s*(p|pc)\b/i.test(x)?'p':'')}
   finish('');
@@ -365,18 +371,22 @@ function fillCards(g,steps){
     if(n>0&&n<=5){let i=out.findLastIndex(s=>s.w===w&&s.v==='버림');i=i<0?end():i+1;out.splice(i,0,{w,v:'카드',x:take(n)});out.filled=true}}
   if(g==='holdem'){const n=5-out.filter(s=>s.v==='공용').flatMap(s=>cardsIn(s.x)).length;if(n>0){out.splice(end(),0,...(n>2?[n-2,1,1]:Array(n).fill(1)).map(c=>({w:'',v:'공용',x:take(c)})));out.filled=true}}
   return out}
+/* 누가 딜러인지: 블랙잭은 먼저 히트나 스탠드를 하는 쪽이 플레이어다. 모르면 기록의 딜러 표시, 그다음 첫 화면의 선택을 따른다 */
+function whoDeals(g,steps,said,pick){if(g==='bj'){const a=steps.find(s=>s.v==='행동'&&s.w&&/히트|스탠드|스테이/.test(s.x));if(a)return other(a.w)}return said||pick||'n'}
+/* N과 P를 맞바꾼다(조사까지) */
+const swapNP=t=>t.replace(/(?<![A-Za-z])(NPC|PC|N|P)(?![A-Za-z])/g,m=>({NPC:'PC',PC:'NPC',N:'P',P:'N'})[m]).replace(/N는/g,'N은').replace(/P은/g,'P는').replace(/N가/g,'N이').replace(/P이(?=[ ,.])/g,'P가').replace(/N와/g,'N과').replace(/P과/g,'P와');
 const JUDGED=['bj','draw','holdem','indian','bacc','high'];
 /* 결말이 둘 다 적혀 있으면 카드로 판정해 맞는 쪽만 쓴다. 승자 하나만 적힌 예전 형식은 카드와 어긋날 때 진 쪽 카드를 한두 장 바꿔 이야기에 맞춘다. */
-function settle(g,steps){
+function settle(g,steps,D='n'){
   const mark=s=>s.v==='무승부'||s.v==='승리'&&(s.w||!s.x.trim()&&false),at=steps.findIndex(mark);
   if(at>=0){const pre=steps.slice(0,at).filter(s=>s.v!=='승리'),br={};let k='';for(const s of steps.slice(at)){if(mark(s)){k=s.v==='무승부'?'d':s.w;br[k]=br[k]||[]}else if(/말|속마음/.test(s.v))br[k].push(s)}
-    let win=direct(g,[...pre,{w:'',v:'승리',x:''}]).win;if(!win)win=Object.keys(br)[0];return[...pre,{w:'',v:'승리',x:win==='d'?'무':win},...(br[win]||[])]}
+    let win=direct(g,[...pre,{w:'',v:'승리',x:''}],D).win;if(!win)win=Object.keys(br)[0];return[...pre,{w:'',v:'승리',x:win==='d'?'무':win},...(br[win]||[])]}
   // AI가 적은 승자와 카드가 어긋나면 카드 한두 장을 바꿔 이야기에 맞추고, 안 되면 카드대로 판정하고 어긋난 결말 대사는 뺀다
-  if(!JUDGED.includes(g))return steps;const m=direct(g,steps);if(!m.odd||m.fold)return steps;
+  if(!JUDGED.includes(g))return steps;const m=direct(g,steps,D);if(!m.odd||m.fold)return steps;
   const claim=m.win,lose=other(claim),used=new Set(steps.flatMap(s=>['카드','공용'].includes(s.v)?cardsIn(s.x):[])),free=['S','H','D','C'].flatMap(s=>RANKS.map(r=>s+r)).filter(c=>!used.has(c)).sort((a,b)=>val(rk(a))-val(rk(b))||(a>b?1:-1));
   const gone=new Set(steps.flatMap(s=>s.v==='버림'?cardsIn(s.x):[])),spots=w=>steps.flatMap((s,i)=>s.w===w&&s.v==='카드'?cardsIn(s.x).map((c,j)=>[i,j,c]):[]).filter(p=>!gone.has(p[2])).reverse(),put=(st,[i,j],c)=>st.map((s,q)=>q===i?{...s,x:cardsIn(s.x).map((o,z)=>z===j?c:o).join(',')}:s);
-  const hand=(st,w)=>st.flatMap(s=>s.w===w&&s.v==='카드'?cardsIn(s.x):[]),legal=st=>{if(g!=='bj')return true;const N=hand(st,'n'),P=hand(st,'p');for(let k=2;k<P.length;k++)if(bjSum(P.slice(0,k))>20)return false;if(bjSum(P)>21)return true;for(let k=2;k<N.length;k++)if(bjSum(N.slice(0,k))>16)return false;return bjSum(N)>16};
-  const ok=(st,strict)=>(!strict||legal(st))&&direct(g,st).real===claim,done=t=>{t.fixed=true;return t};
+  const hand=(st,w)=>st.flatMap(s=>s.w===w&&s.v==='카드'?cardsIn(s.x):[]),legal=st=>{if(g!=='bj')return true;const N=hand(st,D),P=hand(st,other(D));for(let k=2;k<P.length;k++)if(bjSum(P.slice(0,k))>20)return false;if(bjSum(P)>21)return true;for(let k=2;k<N.length;k++)if(bjSum(N.slice(0,k))>16)return false;return bjSum(N)>16};
+  const ok=(st,strict)=>(!strict||legal(st))&&direct(g,st,D).real===claim,done=t=>{t.fixed=true;return t};
   if(claim==='n'||claim==='p'){const live=[...spots(lose),...(g==='bj'||g==='bacc'||g==='high'?spots(claim):[])];
     for(const strict of g==='bj'?[true,false]:[true]){for(const p of live)for(const c of free){const t=put(steps,p,c);if(ok(t,strict))return done(t)}
       for(const p of live)for(const q of live)if(p!==q)for(let i=0;i<free.length;i+=3)for(let j=1;j<free.length;j+=5)if(i!==j){const t=put(put(steps,p,free[i]),q,free[j]);if(ok(t,strict))return done(t)}}}
@@ -512,7 +522,7 @@ async function makeScene(canvas){
 /* ───────── 공통 ───────── */
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('hanpan2:'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('hanpan2:'+k,JSON.stringify(v));return true}catch{return false}}};
-const PRE=window.CHARACTERS||{},cfg=Object.assign({game:'bj',nameN:'',nameP:'',extra:'',form:'text',v:0,story:'hide',pcTalk:true,color:'#a5152c'},store.get('cfg',{}));cfg.extra=cfg.extra.slice(0,100);if(cfg.v!==2){cfg.form='text';cfg.v=2}if(cfg.story==='all')cfg.story='hide';if(cfg.color==='#4a63b0')cfg.color='#a5152c';if(!GAMES[cfg.game])cfg.game='bj';
+const PRE=window.CHARACTERS||{},cfg=Object.assign({game:'bj',nameN:'',nameP:'',extra:'',form:'text',v:0,story:'hide',dealer:'n',pcTalk:true,color:'#a5152c'},store.get('cfg',{}));cfg.extra=cfg.extra.slice(0,100);if(cfg.v!==2){cfg.form='text';cfg.v=2}if(cfg.story==='all')cfg.story='hide';if(cfg.color==='#4a63b0')cfg.color='#a5152c';if(!GAMES[cfg.game])cfg.game='bj';
 let G3=null,toastT;
 function toast(t,ms=3200){$('toast').textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').textContent='',ms)}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}}
@@ -546,9 +556,10 @@ const fit=t=>{for(let k=0;k<=9;k++){const o=t.replace(/«(\d)\|([^»]*)»/g,(m,n
 function promptText(){
   const g=cfg.game,G=GAMES[g],n=cfg.nameN.trim(),p=cfg.nameP.trim(),txt=cfg.form==='text',pc=cfg.pcTalk,tell=cfg.story!=='none';
   const mix=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x%13+1).join(' ');
-  const ex=(pc?G.ex:G.ex.replace(/P(말|속마음): \{[^}]*\} \/ /g,'')).replace(/승리: [NP]$/,'승리: {N이나 P}')+` / N말: {말}${pc?' / P말: {말}':''}`;
-  const out=txt?`게임: ${g} / NPC: ${n||'{NPC 이름}'} / PC: ${p||'{PC 이름}'} / ${ex} / 끝`:`[결과 보기](${base()}#g=${g}&n=${n||'{NPC 이름}'}&p=${p||'{PC 이름}'}&t=${ex.replace(/ \/ /g,'/').replace(/: /g,':').replace(/, /g,',')})`.replace(/(?<=\S) (?=\S)/g,(m,i,a)=>a.lastIndexOf('](',i)<0?m:'+');
-  return fit(`(OOC: 역할극을 멈추고 ${n||'네 캐릭터(NPC)'}, ${p||'내 캐릭터(PC)'} 둘의 ${G.label} 한 판을 네가 처음부터 끝까지 진행해서 [기록]으로 남겨 줘.
+  const D=cfg.dealer==='p'?'p':'n',turn=t=>D==='p'?swapNP(t):t,E=turn(G.ex),dn=D==='n'?n||'NPC':p||'PC',role=g==='bacc'?'뱅커':'딜러';
+  const ex=(pc?E:E.replace(/P(말|속마음): \{[^}]*\} \/ /g,'')).replace(/승리: [NP]$/,'승리: {N이나 P}')+` / N말: {말}${pc?' / P말: {말}':''}`;
+  const out=txt?`게임: ${g} / 딜러: ${D==='n'?'NPC':'PC'} / NPC: ${n||'{NPC 이름}'} / PC: ${p||'{PC 이름}'} / ${ex} / 끝`:`[결과 보기](${base()}#g=${g}&d=${D}&n=${n||'{NPC 이름}'}&p=${p||'{PC 이름}'}&t=${ex.replace(/ \/ /g,'/').replace(/: /g,':').replace(/, /g,',')})`.replace(/(?<=\S) (?=\S)/g,(m,i,a)=>a.lastIndexOf('](',i)<0?m:'+');
+  return fit(`(OOC: 역할극을 멈추고 ${n||'네 캐릭터(NPC)'}, ${p||'내 캐릭터(PC)'} 둘의 ${G.label} 한 판(${role}: ${dn})을 네가 처음부터 끝까지 진행해서 [기록]으로 남겨 줘.
 
 [캐릭터성: 가장 중요]
 - 캐릭터 설정${pc?'과 내 페르소나':''}의 성격, 말투, 배경, 버릇, 약점과 지금까지의 관계, 호칭, 감정선을 반영해.
@@ -557,14 +568,14 @@ function promptText(){
 »- 게임을 아는 정도도 설정대로. 모를 인물이면 규칙을 되묻고 엉뚱한 수를 두고, 능숙하면 노련하게.
 
 [${G.label} 규칙]
-${G.flow}
+${turn(G.flow)}
 - 카드는 섞은 52장에서 무작위로 뽑고 두 번 쓰지 마. 승자를 미리 정하지 말고 나온 카드대로 따져.«3| 섞기 숫자: ${mix}»
 
 [대사]
 - 말 ${pc?'8~12':'5~7'}개, 속마음(말과 다른 진심) ${pc?'4~6':'3~4'}개를 사이사이에. 글자 수를 맞추려고 줄이지 말고 한두 문장으로 온전히 끝맺어(길어도 60자).«2| 떠보기, 침묵, 말실수로 긴장을 쌓아.»
 - 번역투 말고 한국인이 실제로 하는 말로 써. 누구 얘기인지 분명하게.«8| 손에 든 카드는 '손'이 아니라 '패'라고 해(패가 좋다, 패가 안 붙는다).»
 - 말과 속마음에 카드 숫자, 합, 족보를 쓰지 마. "괜찮은데", "불안하다"처럼 느낌으로만.
-- ${{bj:'P는 N의 덮인 카드를 모른다.',indian:'둘 다 자기 카드를 모른다.',bacc:'덮인 카드는 둘 다 모른다.',high:'덮인 카드는 둘 다 모른다.'}[g]||'서로 상대의 패를 모른다.'} 아는 듯이 굴지 말고 표정과 행동을 보고 짐작만 해.${cfg.extra.trim()?'\n- '+cfg.extra.trim().replace(/\s+/g,' '):''}
+- ${{bj:turn('P는 N의 덮인 카드를 모른다.'),indian:'둘 다 자기 카드를 모른다.',bacc:'덮인 카드는 둘 다 모른다.',high:'덮인 카드는 둘 다 모른다.'}[g]||'서로 상대의 패를 모른다.'} 아는 듯이 굴지 말고 표정과 행동을 보고 짐작만 해.${cfg.extra.trim()?'\n- '+cfg.extra.trim().replace(/\s+/g,' '):''}
 
 ${tell?`[묘사]
 - 기록 밑에 이 판의 상황을 평소 롤플레이 문체로 길고 생생하게 써.«4| 공간, 표정, 손짓, 시선까지.» 공개 직전에서 멈추고 승패는 밝히지 마.
@@ -592,12 +603,12 @@ function step1(x){
   if(ACT.test(k))return w?{w,v:'행동',x:(k+' '+z).trim()}:null;
   const v=(VERBS.find(r=>r[0].test(k))||[])[1];if(!v)return null;
   if(!w&&!(['공개','공용','승리','무승부'].includes(v)&&(colon||k===v)))return null;if(w&&!colon&&!['공개','승리','무승부'].includes(v))return null;return{w,v,x:z}}
-const TOK='(?:(?:게임|NPC|PC)\\s*[:：]|(?:NPC|PC|N|P)\\s*[가-힣]{1,4}(?: ?[가-힣]{1,3})?!?\\s*(?:[:：]|/|$)|(?:공개|공용|승리|무승부)\\s*(?:[:：/]|$))';
+const TOK='(?:(?:게임|딜러|뱅커|NPC|PC)\\s*[:：]|(?:NPC|PC|N|P)\\s*[가-힣]{1,4}(?: ?[가-힣]{1,3})?!?\\s*(?:[:：]|/|$)|(?:공개|공용|승리|무승부)\\s*(?:[:：/]|$))';
 const ALIAS=[[/홀덤|holdem|텍사스/,'holdem'],[/인디언|indian/,'indian'],[/블랙|21|jack/,'bj'],[/바카라|bacc/,'bacc'],[/하이|high/,'high'],[/도둑|조커|maid/,'maid'],[/원카드|one/,'one'],[/포커|poker|드로|draw|파이브/,'draw']];
 function parse(t){
   t=String(t).replace(/&amp;/g,'&').replace(/\r/g,'').replace(/\\([_*&#=+\[\]().:!-])/g,'$1');const o={};let plus=false,fr=[],m=t.match(/[#?](g=[^\n)>`"\]]+)/);
   if(!m&&/%23g%3d/i.test(t))m=dec(t).match(/#(g=[^\n)>`"\]]+)/);
-  if(m){const i=m[1].indexOf('&t='),head=i<0?m[1]:m[1].slice(0,i);head.split('&').forEach(kv=>{const j=kv.indexOf('='),k=kv.slice(0,j).trim(),v=kv.slice(j+1);if(k==='g')o.g=dec(v);else if(k==='n'||k==='p')o[k]=tidy(v,1)});
+  if(m){const i=m[1].indexOf('&t='),head=i<0?m[1]:m[1].slice(0,i);head.split('&').forEach(kv=>{const j=kv.indexOf('='),k=kv.slice(0,j).trim(),v=kv.slice(j+1);if(k==='g')o.g=dec(v);else if(k==='d')o.d=/^(p|pc)$/i.test(v)?'p':'n';else if(k==='n'||k==='p')o[k]=tidy(v,1)});
     if(i<0)return/[&]1=/.test(m[1])?'old':null;plus=true;fr=dec(m[1].slice(i+3)).split('/').map(s=>({s,ok:true,sl:true}))}
   else{const fence=t.match(/```[^\n]*\n?([\s\S]*?)```/);if(fence&&/카드|받음/.test(fence[1]))t=fence[1];
     t=t.replace(/\*\*|__|`+/g,'').replace(/[\[［【(<「]\s*((?:NPC|PC|N|P)?\s*(?:속마음|생각|손패|말|대사|카드|버림|받음|뽑기|행동|공개|공용|승리|무승부|게임)|끝)\s*[\]］】)>」]\s*[:：]?/gi,(q,k)=>/공개|승리|무승부|끝/.test(k)?k:k+':');
@@ -612,6 +623,7 @@ function parse(t){
   for(const f of fr){let x=f.s.trim().replace(/^[\s+>\-•*(\[]+/,'').replace(/^\d+[.)]\s+/,'').replace(/\s+\d+[.)]$/,'').trim();if(!x||/^\d+[.)]?$/.test(x))continue;
     const h=x.match(/^(게임|NPC|PC)\s*[:：]\s*(.+)$/i);if(h&&!steps.length&&!(h[1]!=='게임'&&o[h[1].toUpperCase()==='NPC'?'n':'p'])){if(h[1]==='게임')o.g=h[2].replace(/\+/g,' ');else o[h[1].toUpperCase()==='NPC'?'n':'p']=tidy(h[2],plus);continue}
     for(const[k,c]of[['n','N'],['p','P']])for(const nm of[o[k],o[k]?.replace(/ /g,'+')])if(nm&&nm.length>1&&x.startsWith(nm)&&/^[\s+]*[가-힣]{1,4}\s*(:|：|$)/.test(x.slice(nm.length))){x=c+x.slice(nm.length).replace(/^[\s+]+/,'');break}
+    const dl=x.match(/^(?:딜러|뱅커|선)\s*[:：]\s*(.+)$/);if(dl&&!steps.length){const z=dl[1].trim();o.d=/^(P|PC)$/i.test(z)||o.p&&z===o.p?'p':/^(N|NPC)$/i.test(z)||o.n&&z===o.n?'n':undefined;o.dn=z;continue}
     const a=step1(x),prev=steps.at(-1);
     if(a){if(a.v==='손패')continue;
       if(a.v==='말'||a.v==='속마음')steps.push({...a,x:tidy(a.x,plus).replace(/\*/g,'').replace(/^\((.*)\)$/,'$1')});
@@ -623,7 +635,7 @@ function parse(t){
   const has=q=>steps.some(q);if(!o.g&&steps.filter(s=>s.v==='카드').length>1)o.g=has(s=>/히트|스탠드|버스트/.test(s.x)&&s.v==='행동')?'bj':has(s=>s.v==='뽑기')?'maid':has(s=>s.v==='공용'&&cardsIn(s.x).length===3)?'holdem':cfg.game;
   const last=store.get('last',{}),key=String(o.g||'').trim().toLowerCase(),g=GAMES[key]?key:Object.keys(GAMES).find(k=>GAMES[k].label.replace(/ /g,'')===key.replace(/ /g,'')||key.startsWith(k))||(ALIAS.find(a=>a[0].test(key))||[])[1];if(!g||!steps.some(s=>s.v==='카드')&&!(o.g&&steps.filter(s=>/말|속마음/.test(s.v)).length>1&&MIN[g]))return null;
   if(!cfg.pcTalk)for(let i=steps.length;i--;)if(/말|속마음/.test(steps[i].v)&&steps[i].w==='p')steps.splice(i,1);
-  o.game=g;o.steps=settle(g,fillCards(g,tidyCards(steps)));o.m=direct(g,o.steps);o.n=o.n&&!/^NPC 이름$/.test(o.n)?o.n:cfg.nameN||last.n||'NPC';o.p=o.p&&!/^PC 이름$/.test(o.p)?o.p:cfg.nameP||last.p||'PC';if(o.n!=='NPC'||o.p!=='PC')store.set('last',{n:o.n,p:o.p});return o}
+  o.game=g;if(!o.d&&o.dn)o.d=o.dn===o.p?'p':o.dn===o.n?'n':undefined;o.D=whoDeals(g,steps,o.d,cfg.dealer);o.steps=settle(g,fillCards(g,tidyCards(steps)),o.D);o.m=direct(g,o.steps,o.D);o.n=o.n&&!/^NPC 이름$/.test(o.n)?o.n:cfg.nameN||last.n||'NPC';o.p=o.p&&!/^PC 이름$/.test(o.p)?o.p:cfg.nameP||last.p||'PC';if(o.n!=='NPC'||o.p!=='PC')store.set('last',{n:o.n,p:o.p});return o}
 const OLD='이전 버전에서 만든 링크예요. OOC를 새로 복사해서 보내 주세요.',BAD='게임 기록을 찾지 못했어요. 캐릭터가 준 답변 전체를 복사했는지 확인해 주세요.';
 
 /* ───────── 소리 ───────── */
@@ -645,7 +657,7 @@ async function start(o,rec){
   const hold=ms=>{const p=sleep(ms);r.wait=[...r.waits].pop();return p};           // 화면을 누르면 넘어가는 대기
   const g=GAMES[o.game],held=!!g.held,name={n:o.n,p:o.p};
   $('home').hidden=true;$('play').hidden=false;scrollTo(0,0);document.title=`${o.n} 대 ${o.p}, ${g.label}`;$('gname').textContent=g.label;
-  for(const w of['n','p']){$('n'+w).textContent=name[w];$('l'+w).textContent='';$('b'+w).className='bub';$('b'+w).textContent='';$('t'+w).className='th';$('t'+w).textContent='';$('s'+w).className='seat';face($('a'+w),imgOf(w,name[w]),name[w][0]);$('a'+w).setAttribute('aria-label',name[w]+' 두상 이미지 바꾸기')}
+  for(const w of['n','p']){$('n'+w).textContent=name[w];$('d'+w).textContent=w===o.D?(o.game==='bacc'?'뱅커':'딜러'):'';$('l'+w).textContent='';$('b'+w).className='bub';$('b'+w).textContent='';$('t'+w).className='th';$('t'+w).textContent='';$('s'+w).className='seat';face($('a'+w),imgOf(w,name[w]),name[w][0]);$('a'+w).setAttribute('aria-label',name[w]+' 두상 이미지 바꾸기')}
   $('ver').className='';$('ver').textContent='';$('cap').className='';
   const sk=document.createElement('button');sk.className='btn';sk.textContent=rec?'녹화 취소':'결과로 건너뛰기';if(rec)sk.classList.add('rec');r.rec=rec;$('play').classList.remove('done');sk.onclick=e=>{e.stopPropagation();if(rec){stop();doneBar(o)}else{r.poke(true);G3?.hurry()}};$('acts').replaceChildren(sk);
   G3?.clear();G3?.mode(false);G3?.view('table');G3?.mood(0);G3?.spot(0);
@@ -693,11 +705,11 @@ const HINT_=()=>cfg.form==='text'?'복사한 문구를 채팅에 보내고, 캐�
 const hint=(t,err)=>{$('hint').textContent=t;$('hint').className='hint'+(err?' err':'')};
 const save=()=>store.set('cfg',cfg);
 function heads(){for(const[w,id,f]of[['n','hn','nameN'],['p','hp','nameP']])face($(id),imgOf(w,cfg[f].trim()),(w==='n'?'NPC':'PC')+' 사진')}
-function games(){$('games').replaceChildren(...Object.entries(GAMES).map(([k,g])=>{const b=document.createElement('button');b.textContent=g.label;b.setAttribute('aria-pressed',k===cfg.game);b.onclick=()=>{cfg.game=k;save();games();fresh();hint(HINT_())};return b}));$('desc').textContent=GAMES[cfg.game].desc}
+function games(){$('games').replaceChildren(...Object.entries(GAMES).map(([k,g])=>{const b=document.createElement('button');b.textContent=g.label;b.setAttribute('aria-pressed',k===cfg.game);b.onclick=()=>{cfg.game=k;save();games();fresh();hint(HINT_())};return b}));$('desc').textContent=GAMES[cfg.game].desc;$('dlab').textContent=cfg.game==='bacc'?'뱅커':'딜러';for(const w of['n','p']){const b=$('dl'+w);b.setAttribute('aria-pressed',cfg.dealer===w);b.textContent=(w==='n'?cfg.nameN:cfg.nameP).trim()||(w==='n'?'NPC':'PC');b.onclick=()=>{cfg.dealer=w;save();games();fresh()}}}
 function goHome(){turn_(false);stop();try{history.replaceState(null,'',base())}catch{}$('play').hidden=true;$('home').hidden=false;document.title='한 판 할래?';hint(HINT_());games();heads();fresh();G3?.home()}
 $('back').onclick=e=>{e.stopPropagation();goHome()};
 $('hn').onclick=()=>askImg('n',cfg.nameN.trim(),heads);$('hp').onclick=()=>askImg('p',cfg.nameP.trim(),heads);
-for(const k of['nameN','nameP','extra','form','story','color']){$(k).value=cfg[k];$(k).addEventListener('input',()=>{cfg[k]=$(k).value;save();if(k==='color')theme(cfg.color);else fresh();if(k==='form')hint(HINT_());if(k.startsWith('name'))heads()})}
+for(const k of['nameN','nameP','extra','form','story','color']){$(k).value=cfg[k];$(k).addEventListener('input',()=>{cfg[k]=$(k).value;save();if(k==='color')theme(cfg.color);else fresh();if(k==='form')hint(HINT_());if(k.startsWith('name')){heads();games()}})}
 $('pcTalk').checked=cfg.pcTalk;$('pcTalk').onchange=()=>{cfg.pcTalk=$('pcTalk').checked;save();fresh()};
 $('prompt').oninput=()=>{dirty=true;count()};$('reset').onclick=fresh;
 $('copy').onclick=async()=>{if(!dirty)fresh();const ok=await copyText($('prompt').value);
@@ -718,7 +730,7 @@ const pasteNow=$('paste').onclick=async()=>{const t=await clip();if(t&&!isOOC(t)
   $('pasteBox').value=t||'';$('pasteErr').textContent=t===null?'브라우저가 자동 붙여넣기를 막았어요. 아래 칸을 길게 눌러 붙여넣으면 바로 시작돼요.':!t?'복사된 내용이 없어요. 캐릭터의 답변을 먼저 복사해 주세요.':isOOC(t)?MINE:why;$('dPaste').showModal();$('pasteBox').focus()};
 $('pasteBox').addEventListener('paste',e=>{const u=hrefIn(e.clipboardData?.getData('text/html'));if(u){e.preventDefault();$('pasteBox').value=u}setTimeout(tryBox)});
 $('pasteGo').onclick=tryBox;$('pasteNo').onclick=()=>$('dPaste').close();
-$('demo').onclick=()=>start(parse(`게임: ${cfg.game}\nNPC: ${cfg.nameN||'NPC'}\nPC: ${cfg.nameP||'PC'}\n`+GAMES[cfg.game].demo.replace(/\|/g,'\n')));
+$('demo').onclick=()=>start(parse(`게임: ${cfg.game}\nNPC: ${cfg.nameN||'NPC'}\nPC: ${cfg.nameP||'PC'}\n`+(cfg.dealer==='p'?swapNP(GAMES[cfg.game].demo):GAMES[cfg.game].demo).replace(/\|/g,'\n')));
 addEventListener('hashchange',()=>{if(location.hash.length>1&&!open_(location.href)){goHome();hint(why,1)}});
 
 (async()=>{
@@ -754,7 +766,7 @@ function paintUI(x){
     if(s&&s.naturalWidth){const q=2*r/Math.min(s.naturalWidth,s.naturalHeight),iw=s.naturalWidth*q,ih=s.naturalHeight*q;x.drawImage(s,-r-(iw-2*r)*.5,-r-(ih-2*r)*.18,iw,ih)}
     else{x.fillStyle='#f4f4f9';x.textAlign='center';x.textBaseline='middle';x.font=`700 ${parseFloat(st.fontSize)*sc}px ${st.fontFamily}`;x.fillText((im?$('n'+w).textContent[0]:av.textContent)||'',0,2)}
     x.restore();if(seat.classList.contains('lost')){x.fillStyle='rgba(20,8,12,.42)';x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
-    x.fillStyle='#f4f4f9';shadow('#000',6,1);text($('n'+w));text($('l'+w));plain();
+    x.fillStyle='#f4f4f9';shadow('#000',6,1);text($('n'+w));text($('d'+w));text($('l'+w));plain();
     const bu=$('b'+w),o=vis(bu);if(o>.01&&bu.textContent){const q=box(bu),c=cs(bu);x.globalAlpha=o;x.fillStyle=c.backgroundColor;rr(q,13);x.fill();x.beginPath();
       if(w==='n'){const y=q.top+32;x.moveTo(q.left+1,y-8);x.lineTo(q.left-9,y);x.lineTo(q.left+1,y+8)}else{const y=q.bottom-32;x.moveTo(q.right-1,y-8);x.lineTo(q.right+9,y);x.lineTo(q.right-1,y+8)}x.fill();x.fillStyle=c.color;text(bu);x.globalAlpha=1}
     const th=$('t'+w),p=vis(th);if(p>.01&&th.textContent){const q=box(th),c=cs(th),a=getComputedStyle(th,'::after'),v=k=>parseFloat(a.getPropertyValue(k));x.globalAlpha=p;x.fillStyle=c.backgroundColor;rr(q,22);x.fill();
