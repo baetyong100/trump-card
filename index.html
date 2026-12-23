@@ -463,10 +463,12 @@ $('cropDel').onclick=()=>{delete imgs[slot.key];store.set('imgs',imgs);$('dCrop'
 let dirty=false;
 const base=()=>location.href.split(/[?#]/)[0].replace(/^(http.*\/)index\.html$/,'$1');
 const LIMIT=1500,count=()=>{const n=$('prompt').value.length;$('len').textContent=`${n.toLocaleString()} / 1,500자`+(n>LIMIT?', 너무 길어요':'')},fresh=()=>{dirty=false;$('prompt').value=promptText();count()};
+const KNOW={draw:'공개 전엔 서로의 패를 절대 몰라. 속마음도 마찬가지니 상대 족보나 카드를 맞히지 말고 추측만 해.',maid:'상대 손패는 몰라. 속마음에서도 추측만 해.',indian:'자기 카드는 공개 전까지 절대 몰라. 속마음에서도 추측만 해.',bj:'N의 숨긴 카드는 공개 전까지 P가 절대 몰라. 속마음에서도 추측만 해.',high:'뒤집힌 카드는 공개 전까지 둘 다 절대 몰라. 속마음에서도 추측만 해.'};
+KNOW.holdem=KNOW.draw;KNOW.one=KNOW.maid;KNOW.bacc=KNOW.high;
 function promptText(){
   const g=cfg.game,G=GAMES[g],n=cfg.nameN.trim(),p=cfg.nameP.trim(),txt=cfg.form==='text',us=s=>s.replace(/\s+/g,'+');
   const need={bj:'카드 행동 공개',draw:'카드 버림 행동 공개',holdem:'카드 공용 행동 공개',indian:'카드 행동 공개',bacc:'카드 공개',high:'카드 공개',maid:'카드 뽑기 버림',one:'카드 공용 버림 행동'}[g].split(' ');
-  const words=[`${cfg.pcTalk?'N말:대사, P말:대사, N속마음:생각, P속마음:생각':'N말:대사, N속마음:생각'}`,...need.map(k=>({카드:'P카드:SA,H10 (받은 카드)',행동:`P행동:${g==='bj'?'히트':g==='one'?'원카드!':'콜'}`,공개:g==='bj'||g==='bacc'?'N공개, P공개':'공개',버림:'P버림:S4,H9',뽑기:'P뽑기:D9 (상대 카드) / P손패:S4,X (매 차례 끝에 양쪽 다)',공용:'공용:S5'}[k])),g==='bj'||g==='holdem'||g==='indian'||g==='bacc'||g==='draw'?'승리:N 또는 P 또는 무':'승리:N 또는 P'];
+  const words=[`${cfg.pcTalk?'N말:대사, P말:대사, N속마음:생각, P속마음:생각':'N말:대사, N속마음:생각'}`,...need.map(k=>({카드:'P카드:SA,H10 (받은 카드)',행동:`P행동:${g==='bj'?'히트':g==='one'?'원카드!':'콜'}`,공개:g==='bj'||g==='bacc'?'N공개, P공개':'공개',버림:'P버림:S4,H9',뽑기:'P뽑기:D9 (상대 카드) / P손패:S4,X (매 차례 양쪽 다)',공용:'공용:S5'}[k])),g==='bj'||g==='holdem'||g==='indian'||g==='bacc'||g==='draw'?'승리:N 또는 P 또는 무':'승리:N 또는 P'];
   const mix=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x%13+1).join(' ');
   const out=txt?`게임: ${g}\nNPC: ${n||'{NPC 이름}'}\nPC: ${p||'{PC 이름}'}\n{첫 단계}\n{다음 단계}\n{끝까지 한 줄에 한 단계씩}`
     :`[결과 보기](${base()}#g=${g}&n=${n?us(n):'{NPC+이름}'}&p=${p?us(p):'{PC+이름}'}&t={첫+단계}/{다음+단계}/{끝까지+이어서})`;
@@ -487,12 +489,12 @@ ${G.flow}
 
 [단계] N은 NPC, P는 PC. 일어난 순서대로.
 ${words.join(' / ')}
-N도 같은 방식으로 적어. 숨긴 카드도 빠짐없이 적어.
+N도 똑같이 적어. 숨긴 카드도 빠짐없이 적어.
 카드는 무늬(S♠ H♥ D♦ C♣)+숫자(A, 2~10, J, Q, K).
 
 [대사]
 - 말은 시작부터 승리 뒤까지 총 ${cfg.pcTalk?'8~12':'5~7'}개, 속마음(말과 다른 진심)은 사이사이 ${cfg.pcTalk?'4~6':'3~4'}개. 각 40자 이내.
-- 그 순간 보이는 것만 알고 말해. 떠보기, 침묵, 말실수로 긴장을 쌓아.${cfg.extra.trim()?'\n- '+cfg.extra.trim().replace(/\s+/g,' '):''}
+- ${KNOW[g]} 떠보기, 침묵, 말실수로 긴장을 쌓아.${cfg.extra.trim()?'\n- '+cfg.extra.trim().replace(/\s+/g,' '):''}
 
 ${cfg.story==='none'?'':`[묘사]
 - 기록 밑에 이 판의 상황을 평소 롤플레이 문체로 길고 생생하게 써. 공간, 표정, 손짓, 시선까지. ${cfg.story==='all'?'기록의 진행과 승패에 맞춰 끝난 뒤의 여운까지 담아.':'승패와 숨긴 카드는 밝히지 말고 공개 직전에서 멈춰.'}
@@ -506,17 +508,17 @@ ${txt?'```\n'+out+'\n```':out}${cfg.story==='none'?'':'\n\n{묘사}'})`}
 
 /* ───────── 결과 읽기 ───────── */
 const dec=s=>{try{return decodeURIComponent(s)}catch{return s}};
-const tidy=s=>{s=dec(s).trim();if(!/\s/.test(s))s=s.replace(/[+_]+/g,' ');s=s.replace(/^["“'‘{]+|["”'’}]+$/g,'').trim();return/^(\d+번 )?대사$/.test(s)?'':s.slice(0,160)};
+const tidy=(s,link)=>{s=dec(s).trim();if(link||!/\s/.test(s))s=s.replace(/[+_]+/g,' ');s=s.replace(/^["“'‘{]+|["”'’}]+$/g,'').trim();return/^(\d+번 )?대사$/.test(s)?'':s.slice(0,160)};
 function parse(t){
   t=String(t).replace(/&amp;/g,'&').replace(/\\([_*&#=+\[\]().:!-])/g,'$1');const o={};let raw=[],m=t.match(/[#?](g=[^\n)>`"\]]+)/);
   if(!m&&/%23g%3d/i.test(t))m=dec(t).match(/#(g=[^\n)>`"\]]+)/);
-  if(m){const i=m[1].indexOf('&t='),head=i<0?m[1]:m[1].slice(0,i);head.split('&').forEach(kv=>{const j=kv.indexOf('='),k=kv.slice(0,j).trim(),v=kv.slice(j+1);if(k==='g')o.g=dec(v);else if(k==='n'||k==='p')o[k]=tidy(v)});
+  if(m){const i=m[1].indexOf('&t='),head=i<0?m[1]:m[1].slice(0,i);head.split('&').forEach(kv=>{const j=kv.indexOf('='),k=kv.slice(0,j).trim(),v=kv.slice(j+1);if(k==='g')o.g=dec(v);else if(k==='n'||k==='p')o[k]=tidy(v,1)});
     if(i<0)return/[&]1=/.test(m[1])?'old':null;raw=dec(m[1].slice(i+3)).split('/')}
   else{let end=false;t.split('\n').forEach(x=>{if(end)return;if(/^\s*(```|---|\[?묘사)/.test(x)&&raw.some(y=>/카드\s*[:：]/.test(y))){end=true;return}x=x.replace(/\*\*|`/g,'').replace(/^[\s>\-•*(]*(\d+[.)]\s+)?/,'');const a=x.match(/^(게임|NPC|PC)\s*[:：]\s*(.+)$/i);
     if(!a)raw.push(x);else if(a[1]==='게임')o.g=a[2];else o[a[1].toUpperCase()==='NPC'?'n':'p']=tidy(a[2])})}
   const steps=[];for(let x of raw){x=x.trim();for(const[k,c]of[['n','N'],['p','P']])for(const nm of[o[k],o[k]?.replace(/ /g,'+')])if(nm&&nm.length>1&&x.startsWith(nm)){x=c+x.slice(nm.length).replace(/^\+/,'');break}const a=x.match(STEP);
-    if(a&&a[2]==='손패')continue;if(a){const v=a[2]==='대사'?'말':a[2]==='생각'?'속마음':a[2],w=a[1]?a[1][0].toLowerCase():'';let z=a[3]||'';if(v==='말'||v==='속마음'){z=tidy(z).replace(/^\((.*)\)$/,'$1');if(!w)continue}else z=z.replace(/[+_]/g,' ').replace(/[{}]/g,'').trim();steps.push({w,v,x:z})}
-    else if(m&&x.trim()&&/말|속마음/.test(steps.at(-1)?.v))steps.at(-1).x+=' '+tidy(x)}
+    if(a&&a[2]==='손패')continue;if(a){const v=a[2]==='대사'?'말':a[2]==='생각'?'속마음':a[2],w=a[1]?a[1][0].toLowerCase():'';let z=a[3]||'';if(v==='말'||v==='속마음'){z=tidy(z,m).replace(/^\((.*)\)$/,'$1');if(!w)continue}else z=z.replace(/[+_]/g,' ').replace(/[{}]/g,'').trim();steps.push({w,v,x:z})}
+    else if(m&&x.trim()&&/말|속마음/.test(steps.at(-1)?.v))steps.at(-1).x+=' '+tidy(x,m)}
   const key=String(o.g||'').trim().toLowerCase(),g=GAMES[key]?key:Object.keys(GAMES).find(k=>GAMES[k].label===key||key.startsWith(k));if(!g||!steps.some(s=>s.v==='카드'))return null;
   if(!cfg.pcTalk)for(let i=steps.length;i--;)if(/말|속마음/.test(steps[i].v)&&steps[i].w==='p')steps.splice(i,1);
   o.game=g;o.steps=steps;o.m=direct(g,steps);o.n=o.n&&!/^NPC 이름$/.test(o.n)?o.n:cfg.nameN||'NPC';o.p=o.p&&!/^PC 이름$/.test(o.p)?o.p:cfg.nameP||'PC';return o}
