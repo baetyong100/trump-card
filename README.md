@@ -5,7 +5,7 @@ AI 캐릭터 챗에서 받은 대사로 트럼프 한 판을 3D 테이블에 펼
 ## 올리는 법
 
 1. GitHub에서 새 저장소를 Public으로 만듭니다.
-2. **Add file → Upload files**로 `index.html`, `characters.js`, `README.md`를 올리고 **Commit changes**를 누릅니다.
+2. **Add file → Upload files**로 `index.html`, `characters.js`, `README.md`와 `emoji` 폴더를 올리고 **Commit changes**를 누릅니다.
 3. **Settings → Pages**에서 Branch를 `main`, 폴더를 `/ (root)`로 고르고 **Save**를 누릅니다.
 4. 잠시 뒤 `https://아이디.github.io/저장소이름/`으로 접속합니다.
 
@@ -41,6 +41,11 @@ AI 캐릭터 챗에서 받은 대사로 트럼프 한 판을 3D 테이블에 펼
 
 게임이 끝난 뒤 **영상 저장**을 누르면 처음부터 다시 재생하면서 녹화하고, 끝나면 파일로 저장할 수 있습니다. 녹화는 기기 안에서만 이뤄지며 어디에도 올라가지 않습니다. 녹화하는 동안에는 화면을 켜 두세요.
 
+## 속임수와 판돈
+
+- 캐릭터 성격에 따라 AI가 속임수를 쓰거나 시도할 수 있습니다. `N속임수: 소매에서 바꿔치기 H3>SA`처럼 적으면 그 카드가 실제로 바뀌고, `N들킴`이 나오면 들킨 장면이 나옵니다. **수정하기 → 속임수**에서 꼭 넣거나 뺄 수 있습니다.
+- `판돈: 🍬`처럼 이모지로 적으면 그 물건이 입체로 쌓입니다. `N판돈: ⌚`처럼 도중에 따로 걸 수도 있습니다. 이모지가 없으면 카지노 칩이 나옵니다.
+
 ## 두상 이미지
 
 - 첫 화면의 동그라미를 누르면 기본 사진이 저장됩니다. 이름을 적어 두고 올리면 그 이름 전용 사진이 됩니다.
@@ -52,3 +57,5 @@ AI 캐릭터 챗에서 받은 대사로 트럼프 한 판을 3D 테이블에 펼
 3D 표시에 [three.js](https://threejs.org) 0.170.0(MIT)을 jsDelivr에서, 글꼴을 Google Fonts에서 불러옵니다.
 
 J·Q·K 그림은 [Adrian Kennard의 카드](https://www.me.uk/cards/)(CC0)를 색만 바꿔 썼습니다.
+
+`emoji` 폴더의 그림은 Google의 [Noto Emoji](https://github.com/googlefonts/noto-emoji)(Apache License 2.0)입니다.
