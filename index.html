@@ -527,7 +527,29 @@ async function makeScene(canvas){
   function go(o,p,q,ms,{arc=0,spin=0,delay=0,e=ease}={}){for(const t of tw)if(t.o===o){tw.delete(t);t.done()}
     return new Promise(done=>{const t={o,p0:o.position.clone(),q0:o.quaternion.clone(),p,q,ms:fast||CALM?1:ms,arc,spin,t:-(fast?0:delay),e,done};if(fast){o.position.copy(p);o.quaternion.copy(q);done()}else tw.add(t)})}
   const Y=V(0,1,0),X=V(1,0,0),Z=V(0,0,1),qa=(a,b)=>new T.Quaternion().setFromAxisAngle(a,b),tmpQ=new T.Quaternion();
-  let zone={},cards={};
+  let zone={},cards={},showC=[],showT=0;
+  // 첫 화면: 게임마다 다른 카드 배치. up은 세운 카드, flat은 눕힌 카드, 마지막 값은 앞면 여부
+  const up=(c,x,y,z,rz=0,face=true,tilt=-.62)=>({c,p:V(x,y,z),q:f=>qa(X,tilt).multiply(qa(Z,rz)).multiply(qa(Y,f?0:Math.PI)),face}),flat=(c,x,z,ry=0,face=true,y=.03)=>({c,p:V(x,y,z),q:f=>qa(Y,ry).multiply(qa(X,-Math.PI/2)).multiply(qa(Y,f?0:Math.PI)),face});
+  const SHOW={
+    bj:{l:[flat('X',-.62,-.62,.12,false),flat('D9',.5,-.62,-.1),up('SA',-.5,.98,.95,.16),up('HJ',.42,1.02,1,-.12)],big:1.28,n:2},
+    draw:{l:['H10','HJ','HQ','HK','HA'].map((c,i)=>{const k=i-2;return up(c,k*.72,.97-k*k*.07,.75+i*.02,-k*.15)})},
+    holdem:{l:[...['SK','D8','C5','SQ','H2'].map((c,i)=>up(c,(i-2)*.98,1.12,-.05,0)),up('SA',-.4,.62,1.5,.13),up('HA',.4,.64,1.53,-.13)]},
+    indian:{l:[up('C3',-1.15,1.02,.7,.07,false,-.42),up('HK',1.15,1.02,.7,-.07,true,-.42)],big:1.3},
+    bacc:{l:[up('S4',-1.62,.95,.6,.08),up('D5',-.78,1,.63,-.03),up('HQ',.78,1,.6,.03),up('C8',1.62,.95,.63,-.08,false)],end:'last',big:1.06},
+    high:{l:[up('SK',-1,1,.75,.13),up('HA',1,1,.8,-.13,false)],end:'slam',big:1.34},
+    maid:{l:[up('H7',-1.25,.86,.7,.22,false),up('S4',1.25,.86,.72,-.22,false),up('C9',-.66,.97,.74,.11,false),up('D9',.66,.97,.76,-.11,false),up('X',0,1.05,.95,0,false)],end:'joker'},
+    one:{l:[...['S5','H5','H9','C9','CJ','DJ'].map((c,i)=>up(c,(i-2.5)*.78,1.1+Math.sin(i*1.25)*.1,-.05+i*.02,.1-i*.04)),up('D2',-.4,.62,1.5,.13),up('S2',.4,.64,1.53,-.13)]}};
+  function showcase(g){
+    const D=SHOW[g]||SHOW.draw,me=++showT,old=showC;showC=[];
+    old.forEach((c,i)=>go(c.m,DP.clone().add(V(0,.3+i*.02,0)),qa(X,-Math.PI/2).multiply(qa(Y,Math.PI)),300,{arc:.35,delay:i*24}).then(()=>S.remove(c.m)));
+    const base=old.length?170:0,done=D.l.map((o,i)=>{const m=cardMesh(o.c);m.position.copy(DP).add(V(0,.3,0));m.quaternion.copy(qa(X,-Math.PI/2).multiply(qa(Y,Math.PI)));m.visible=false;if(D.big&&(!D.n||i>=D.l.length-D.n))m.scale.setScalar(D.big);S.add(m);showC.push({m,o});
+      setTimeout(()=>{if(me===showT)m.visible=true},CALM?0:base+i*75);return go(m,o.p,o.q(o.face),520,{arc:.8,spin:(i%2?1:-1)*Math.PI*2,delay:base+i*75})});
+    // 마지막 한 장의 결정적 순간
+    return Promise.all(done).then(async()=>{if(me!==showT||!D.end)return false;const c=showC.at(-1),o=c.o;await new Promise(f=>setTimeout(f,CALM?0:160));if(me!==showT)return false;
+      if(D.end==='joker'){await go(c.m,o.p.clone().add(V(0,.75,.35)),o.q(true),300,{arc:.25});if(me!==showT)return false;c.m.scale.setScalar(1.32);go(c.m,o.p.clone().add(V(0,.12,.12)),o.q(true),200,{e:t=>t*t});showC.slice(0,-1).forEach((k,i)=>go(k.m,k.o.p.clone().add(V(k.o.p.x>0?.3:-.3,-.05,-.1)),k.o.q(false),420,{delay:190}))}
+      else if(D.end==='slam'){await go(c.m,o.p.clone().add(V(-.25,.55,.2)),o.q(true),340,{arc:.2});if(me!==showT)return false;go(c.m,o.p,o.q(true),180,{e:t=>t*t})}
+      else go(c.m,o.p,o.q(true),950,{arc:.7,e:io});
+      return D.end})}
   const FLAT={p:{z:2.550,max:4},n:{z:-2.350,max:4.500},b:{z:.25,max:4.160}};
   function pose(c,w,i,n){
     const h=c.held&&(w==='n'||w==='p');
@@ -540,7 +562,7 @@ async function makeScene(canvas){
       :[V(x,.76-drop,-2.550+i*.016),qa(X,-.22).multiply(qa(Z,fan)).multiply(qa(Y,c.face?0:Math.PI))];
   }
   function lay(w,ms=420,o={},only){const l=zone[w];return Promise.all(l.map((id,i)=>{const c=cards[id],[p,q]=pose(c,w,i,l.length);return go(c.m,p,q,ms,id===only||!only&&o.arc?o:{})}))}
-  const clear=()=>{fast=false;tw.forEach(t=>t.done());tw.clear();for(const k in cards)S.remove(cards[k].m);chips.forEach(c=>S.remove(c));chips=[];cards={};zone={n:[],p:[],b:[],pile:[],muck:[]}};clear();
+  const clear=()=>{fast=false;tw.forEach(t=>t.done());tw.clear();for(const k in cards)S.remove(cards[k].m);chips.forEach(c=>S.remove(c));chips=[];showT++;showC.forEach(c=>S.remove(c.m));showC=[];cards={};zone={n:[],p:[],b:[],pile:[],muck:[]}};clear();
 
   // 카메라
   const C={p:V(0,8.200,7.200),t:V(0,.1,.1),gp:V(0,8.200,7.200),gt:V(0,.1,.1),shake:0,mood:0,gm:0,win:0};let home=true,shift=0;
@@ -590,7 +612,8 @@ async function makeScene(canvas){
       q.forEach(([x,y,z,k,s])=>{const m=new T.Mesh(chipG,chipM[Math.random()<.6?s%4:Math.floor(Math.random()*4)]);m.castShadow=m.receiveShadow=true;S.add(m);chips.push(m);
         m.position.set(x+(Math.random()-.5)*.5,6.500+Math.random()*1.500,z+(Math.random()-.5)*.3);m.quaternion.setFromEuler(new T.Euler(Math.random()*2-1,Math.random()*6,Math.random()*2-1));
         go(m,V(x,y,z),qa(Y,Math.random()*6),720+Math.random()*160,{delay:350+k*105+Math.random()*130,e:bounce})})},
-    home(){clear();view('home');C.gm=0;spotGoal.set(0,0,0);home=true;size();['S10','SJ','SQ','SK','SA'].forEach((id,i)=>{const m=cardMesh(id);cards[id]={m,face:true,held:true};zone.p.push(id);S.add(m);const k=i-2;m.position.set(k*.72,.95-k*k*.07,.75+i*.02);m.quaternion.copy(qa(X,-.62).multiply(qa(Z,-k*.15)))});api.rain()}
+home(g){clear();view('home');C.gm=0;spotGoal.set(0,0,0);home=true;size();api.rain();return showcase(g)},
+    show:g=>showcase(g)
   };
   size();view('home');requestAnimationFrame(frame);return api;
 }
@@ -801,8 +824,11 @@ const HINT_=()=>cfg.form==='text'?'복사한 문구를 채팅에 보내고, 캐�
 const hint=(t,err)=>{$('hint').textContent=t;$('hint').className='hint'+(err?' err':'')};
 const save=()=>store.set('cfg',cfg);
 function heads(){for(const[w,id,f]of[['n','hn','nameN'],['p','hp','nameP']])face($(id),imgOf(w,cfg[f].trim()),(w==='n'?'NPC':'PC')+' 사진')}
-function games(){$('games').replaceChildren(...Object.entries(GAMES).map(([k,g])=>{const b=document.createElement('button');b.textContent=g.label;b.setAttribute('aria-pressed',k===cfg.game);b.onclick=()=>{cfg.game=k;save();games();fresh();hint(HINT_())};return b}));$('desc').textContent=GAMES[cfg.game].desc;$('dlab').textContent=cfg.game==='bacc'?'뱅커':'딜러';for(const w of['n','p']){const b=$('dl'+w);b.setAttribute('aria-pressed',cfg.dealer===w);b.textContent=(w==='n'?cfg.nameN:cfg.nameP).trim()||(w==='n'?'NPC':'PC');b.onclick=()=>{cfg.dealer=w;save();games();fresh()}}}
-function goHome(){turn_(false);stop();try{history.replaceState(null,'',base())}catch{}$('play').hidden=true;$('home').hidden=false;document.title='한 판 할래?';hint(HINT_());games();heads();fresh();G3?.home()}
+function games(){$('games').replaceChildren(...Object.entries(GAMES).map(([k,g])=>{const b=document.createElement('button');b.textContent=g.label;b.setAttribute('aria-pressed',k===cfg.game);b.onclick=()=>{const same=cfg.game===k;cfg.game=k;save();games();fresh();hint(HINT_());if(!same)showGame(k)};return b}));$('desc').textContent=GAMES[cfg.game].desc;$('dlab').textContent=cfg.game==='bacc'?'뱅커':'딜러';for(const w of['n','p']){const b=$('dl'+w);b.setAttribute('aria-pressed',cfg.dealer===w);b.textContent=(w==='n'?cfg.nameN:cfg.nameP).trim()||(w==='n'?'NPC':'PC');b.onclick=()=>{cfg.dealer=w;save();games();fresh()}}}
+// 게임을 고르면 그 게임다운 카드 배치로 바뀐다
+let showN=0;function showGame(k){const me=++showN;if(!G3)return;const n={bj:4,draw:5,holdem:7,indian:2,bacc:4,high:2,maid:5,one:8}[k]||5;for(let i=0;i<n;i++)setTimeout(()=>{if(me===showN&&!$('home').hidden)sfx.card()},170+i*75);
+  G3.show(k)?.then(e=>{if(!e||me!==showN||$('home').hidden)return;if(e==='last')sfx.flip();else{noise(420,.18,.45);sfx.flip();G3.shake(.09)}})}
+function goHome(){showN++;turn_(false);stop();try{history.replaceState(null,'',base())}catch{}$('play').hidden=true;$('home').hidden=false;document.title='한 판 할래?';hint(HINT_());games();heads();fresh();G3?.home(cfg.game)}
 $('back').onclick=e=>{e.stopPropagation();goHome()};
 $('hn').onclick=()=>askImg('n',cfg.nameN.trim(),heads);$('hp').onclick=()=>askImg('p',cfg.nameP.trim(),heads);
 for(const k of['nameN','nameP','extra','form','story','cheat','stake','color']){$(k).value=cfg[k];$(k).addEventListener('input',()=>{cfg[k]=$(k).value;save();if(k==='color')theme(cfg.color);else fresh();if(k==='form')hint(HINT_());if(k.startsWith('name')){heads();games()}})}
@@ -832,7 +858,7 @@ addEventListener('hashchange',()=>{if(location.hash.length>1&&!open_(location.hr
 (async()=>{
   theme(cfg.color);const link=/[#?]g=/.test(location.href);if(link){$('home').hidden=true;$('play').hidden=false}else{games();heads();fresh();hint(HINT_())}
   try{G3=await makeScene($('gl'));theme(cfg.color)}catch(e){console.warn(e);toast('3D 화면을 불러오지 못했어요. 대사와 결과만 보여 드려요.')}
-  if(link){if(!open_(location.href)){goHome();hint(why,1)}}else G3?.home();
+  if(link){if(!open_(location.href)){goHome();hint(why,1)}}else G3?.home(cfg.game);
 })();
 /* ───────── 영상 저장 ─────────
    3D 화면 위에 얼굴·말풍선·글자를 같은 자리에 다시 그려 한 장으로 합친 뒤 녹화한다. */
