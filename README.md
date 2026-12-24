@@ -59,3 +59,5 @@ AI 캐릭터 챗에서 받은 대사로 트럼프 한 판을 3D 테이블에 펼
 J·Q·K 그림은 [Adrian Kennard의 카드](https://www.me.uk/cards/)(CC0)를 색만 바꿔 썼습니다.
 
 `emoji` 폴더의 그림은 Google의 [Noto Emoji](https://github.com/googlefonts/noto-emoji)(Apache License 2.0)입니다.
+
+영상 파일은 [mp4-muxer](https://github.com/Vanilagy/mp4-muxer)(MIT)로 만듭니다.
