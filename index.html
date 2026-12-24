@@ -277,7 +277,7 @@ maid:{label:'도둑잡기',desc:'끝까지 조커(도둑)를 쥔 쪽이 패배',
 one:{label:'원카드',desc:'2와 A는 공격, J는 한 번 더',ex:'지문: {지문} / N말: {말} / P카드: H4, S9, C2, DJ / N카드: D9, HK, S7, C5 / 공용: H7 / P버림: H4 / N버림: HK / N말: {말} / P카드: C8 / N카드: D3 / {계속} / P행동: 원카드! / N지문: {지문} / N속마음: {생각} / P버림: C2 / 승리: P',held:true,flow:`1. 네 장씩 받고 공용으로 한 장을 깐다.
 2. P부터 번갈아, 맨 위 카드와 무늬나 숫자가 같은 카드 한 장을 버림으로 낸다. 없으면 한 장 받는다.
 3. 2는 상대가 2장, A는 3장 받는 공격. 2나 A로 막으면 합쳐서 되돌린다. J는 한 번 더.
-4. 한 장 남으면 원카드!를 외친다. 먼저 다 낸 쪽이 이긴다. 6~12차례 안에 끝낸다.`,
+4. 낼 때마다 손에 남은 카드를 센다. 딱 한 장 남으면 원카드!, 먼저 다 내면 승리.«6| 6~12차례 안에 끝낸다.»`,
  demo:`N말:규칙은 알지? 울기 없기.|P카드:H4,S4,HA,C8|N카드:DK,S9,H6,C5|공용:H10|P말:가볍게 시작할게.|P버림:H4|N버림:H6|P버림:HA|P행동:공격|N말:잠깐, 벌써?|N카드:D3,C7,SQ|N속마음:시작하자마자 이러기야?|P말:많이 먹고 힘내.|P카드:D8|N카드:S2|P카드:H8|P버림:H8|N카드:D5|N말:아직 안 끝났어.|P버림:D8|N버림:D5|P카드:D6|P버림:D6|N카드:C3|P카드:DJ|P버림:DJ|P말:한 번 더 낼 게 없네.|P카드:S3|N버림:DK|N말:흐름이 바뀌는데?|P카드:DQ|P버림:DQ|N버림:SQ|P버림:S4|N버림:S9|P버림:S3|P행동:원카드!|P속마음:한 장. 딱 한 장만 더.|N말:안 돼, 막아야 하는데!|N버림:D3|P카드:C6|N버림:C3|P버림:C6|N버림:C7|P버림:C8|승리:P|N말:카드가 나만 좋아하나 봐.|P말:인기 많네.`}
 };
 function cardsIn(t){
@@ -317,6 +317,89 @@ function fixMaid(steps){
   return{steps:res,fixed};
 }
 
+/* 원카드: AI가 손패를 놓쳐도 규칙에 맞는 한 판이 되도록 다시 짠다.
+   대사, 순서, 공격, 승자는 살리고 어긋난 카드만 바꾸며, 모자란 차례는 짧게 채운다. */
+function fixOne(steps,plain=new Set()){
+  const text=s=>/말|속마음|지문|행동|속임수|들킴|판돈/.test(s.v),kind=c=>({2:'2',A:'A',J:'J'}[rk(c)]||''),ATK={2:2,A:3},CALL=/원\s?카드\s*[!~.…♥]*\s*$|원\s?카드\s*!/,halt=steps.some(s=>s.v==='들킴');
+  const deck=['S','H','D','C'].flatMap(s=>RANKS.map(r=>s+r)),clean=l=>l.filter(c=>c[0]!=='X');
+  const p0=steps.findIndex(s=>s.v==='버림'),init={n:null,p:null},skip=new Set();let top='';
+  steps.forEach((s,i)=>{if(s.v==='카드'&&s.w&&!init[s.w]&&(p0<0||i<p0)){init[s.w]=[...new Set(clean(cardsIn(s.x)))].slice(0,7);skip.add(i)}else if(s.v==='공용'&&!top){top=clean(cardsIn(s.x))[0]||''}});
+  if(!steps.some(s=>s.v==='버림'))return{steps,fixed:false};
+  const endAt=steps.findIndex(s=>s.v==='승리'),stop=endAt<0?steps.length:endAt,isOp=(s,i)=>i<stop&&!skip.has(i)&&s.w&&(s.v==='버림'||s.v==='카드'),rec=steps.map((s,i)=>isOp(s,i)?clean(cardsIn(s.x)):[]);
+  let win=(steps[endAt]?.x||'').match(/^\s*(n|p)/i)?.[1].toLowerCase();
+  if(!win){const c={n:4,p:4};steps.forEach((s,i)=>{if(isOp(s,i))c[s.w]+=s.v==='버림'?-1:rec[i].length});win=c.p<=c.n?'p':'n'}
+  // 1단계: 카드는 정하지 않고, 누가 내고 받는지의 순서만 규칙에 맞춘다
+  const plan=conv=>{
+    const out=[],n0=w=>Math.max(3,(init[w]||[]).length||4),cnt={n:n0('n'),p:n0('p')},done=new Set();let t='',pend=0,last=null,fill=0,over=false;
+    const nextOp=i=>{for(let j=i+1;j<stop;j++)if(isOp(steps[j],j)&&!done.has(j))return j;return-1},isPlay=j=>steps[j].v==='버림'||conv.has(j);
+    let LP=-1;for(let j=0;j<stop;j++)if(isOp(steps[j],j)&&steps[j].w===win&&steps[j].v==='버림')LP=j;
+    let LC=-1;for(let j=0;j<stop;j++)if(steps[j].w===win&&/말|행동/.test(steps[j].v)&&CALL.test(steps[j].x)&&!(LC>=0&&!steps.slice(LC,j).some((s,k)=>isOp(s,LC+k))))LC=j;
+    const push=o=>{out.push(o);last=o;return o};
+    const draw=(w,cs,auto)=>{let n=1;if(pend){n=pend;pend=0}else if(cs.length>1&&last?.op==='play'&&last.w!==w&&!last.k&&!last.auto&&!plain.has(last.i)){last.k=cs.length===2?'2':'A';n=ATK[last.k]}cnt[w]+=n;t=other(w);push({op:'draw',w,n,cs,auto,atk:n>1})};
+    const play=(w,k,c,auto,i)=>{if(pend&&!ATK[k])k='';cnt[w]--;pend=ATK[k]?pend+ATK[k]:0;t=k==='J'?w:other(w);push({op:'play',w,k,c,auto,i})};
+    const filler=w=>{fill++;if(pend)draw(w,[],true);else if(w===win||cnt[w]<=3||fill%3===0)draw(w,[],true);else play(w,'','',true)};
+    const said=re=>{for(let q=out.length-1;q>=0&&out[q].op!=='play'||q===out.length-1&&q>=0;q--)if(out[q].s&&re.test(out[q].s.x))return true;return false};
+    const turn=(w,isP)=>{let g=0;while(t&&t!==w&&g++<4){const o=other(w);
+        if(isP&&last?.op==='draw'&&last.w===w&&!last.atk&&!last.auto)break; // 한 장 받고 바로 내기
+        if(isP&&last?.op==='play'&&last.w===w&&!last.k&&!last.auto&&!plain.has(last.i)&&out.filter(x=>x.k==='J').length<3){last.k='J';t=w;break}
+        if(last?.op==='play'&&last.w===o&&last.k==='J'&&!(cnt[o]>3&&said(/한 번 더|한번 더|또 내/))){last.k='';t=w;break}
+        filler(o)}t=w};
+    const fillTo=(w,n)=>{let g=0;while(cnt[w]>n&&g++<24){if(t&&t!==w)filler(other(w));if(pend&&t===w){draw(w,[],true);continue}fill++;play(w,'','',true)}};
+    const op=i=>{if(over||done.has(i))return;done.add(i);const w=steps[i].w,cs=rec[i];let p=isPlay(i);
+      if(i===LP&&!halt)fillTo(w,1);
+      if(p&&cnt[w]===1&&(w!==win||i!==LP))p=false;
+      turn(w,p);if(p&&cnt[w]===1&&(w!==win||i!==LP)){p=false;if(last?.op==='draw'&&last.w===w)filler(other(w)),t=w}
+      if(p){let k=cs[0]?kind(cs[0]):'';if(conv.has(i)||plain.has(i)||plain.has('all'))k='';
+        if(pend&&!ATK[k]){if(said(/공격|먹|[두세네25234]\s?장|다섯|막/)){draw(w,[],true);if(cnt[w]===1)return;filler(other(w));t=w}else{for(let q=out.length-1;q>=0;q--){if(out[q].op==='play'&&ATK[out[q].k]){out[q].k=''}else if(out[q].op)break}pend=0}}
+        if(k==='J'&&cnt[w]===1)k='';
+        play(w,k,cs[0]||'',false,i);if(!cnt[w])over=true}
+      else draw(w,steps[i].v==='버림'?[]:cs)};
+    steps.forEach((s,i)=>{
+      if(i===endAt||i===stop&&endAt<0)return;
+      if(i>stop){out.push({s});return}
+      if(skip.has(i)||s.v==='공용')return;
+      if(isOp(s,i))return op(i);
+      if(!text(s)){return}
+      if(over&&s.v==='행동')return;if(s.w&&/말|행동/.test(s.v)&&CALL.test(s.x)&&!over&&!halt){const w=s.w,j=nextOp(i);
+        if(cnt[w]===2&&j>=0&&steps[j].w===w&&isPlay(j)&&j!==LP)op(j);
+        else if(i===LC&&cnt[w]>1)fillTo(w,1);
+        if(cnt[w]!==1&&s.v==='행동')return}
+      out.push({s:s.v==='속임수'?{...s,x:s.x.replace(/\b[SHDC](10|[2-9AJQK])\b/g,'')}:s})});
+    // 다 털기 전에 승리가 적혔으면 결말 대사 앞에서 마저 끝낸다
+    if(!halt&&cnt[win]>0){const at=out.length,tail=[];if(endAt>=0){let q=0;for(let i=stop+1;i<steps.length;i++)q++;tail.push(...out.splice(at-q,q))}fillTo(win,0);out.push(...tail);over=true}
+    return{out,fill}};
+  const conv=new Set();let P=plan(conv);
+  for(let g=0;P.fill>5&&g<6;g++){let j=-1;for(let i=0;i<stop;i++)if(isOp(steps[i],i)&&steps[i].w===win&&steps[i].v==='카드'&&rec[i].length<2&&!conv.has(i)&&!steps.slice(Math.max(0,i-2),i+2).some(s=>text(s)&&/없|못|멈칫|어떡|받|가져|뽑|먹/.test(s.x)))j=i;if(j<0)break;conv.add(j);const Q=plan(conv);if(Q.fill<P.fill)P=Q;else conv.delete(j)}
+  // 2단계: 순서에 맞춰 카드를 고른다. 적힌 카드를 먼저 쓰고, 안 되면 손의 다른 카드, 그것도 안 되면 손의 한 장을 바꾼다
+  const ops=P.out.filter(o=>o.op),all=new Set([top,...(init.n||[]),...(init.p||[]),...rec.flat()]),used=new Set(),slots=[];let bad=false,seed=[...steps.map(s=>s.x).join('')].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+  const spare=()=>{const f=deck.filter(c=>!used.has(c)&&!all.has(c)&&!kind(c)),l=f.length?f:deck.filter(c=>!used.has(c));if(!l.length){bad=true;return'S3'}seed=(seed*1103515245+12345)>>>0;return l[(seed>>>8)%l.length]},add=(w,c,at)=>{if(!c||used.has(c))c=spare();used.add(c);slots.push({w,c,at})};
+  if(!top)top=spare();used.add(top);for(const w of['p','n']){const l=init[w]||[],n=Math.max(3,l.length||4);for(let i=0;i<n;i++)add(w,l[i],-1)}
+  ops.forEach((o,i)=>{if(o.op==='draw')for(let k=0;k<o.n;k++)add(o.w,o.cs[k],i)});if(bad)return{steps,fixed:false};
+  const fits=(a,b)=>a[0]===b[0]||rk(a)===rk(b);
+  let beam=[{top,cost:0,gone:[],c:slots.map(s=>s.c),plays:[]}];
+  let stuck=null;ops.forEach((o,i)=>{if(stuck)return;const nx=[];for(const b of beam){
+    const mine=slots.map((s,k)=>k).filter(k=>slots[k].w===o.w&&slots[k].at<i&&!b.gone.includes(k));
+    if(o.op==='draw'){nx.push({...b,cost:b.cost+(o.n===1&&mine.some(k=>fits(b.c[k],b.top))?.4:0)});continue}
+    const go=(k,c,cost)=>{const cc=c===b.c[k]?b.c:b.c.map((x,q)=>q===k?c:x);nx.push({top:c,cost:b.cost+cost,gone:[...b.gone,k],c:cc,plays:[...b.plays,c]})};
+    for(const k of mine)if(fits(b.c[k],b.top)&&kind(b.c[k])===o.k)go(k,b.c[k],!o.c||b.c[k]===o.c?0:1);
+    const held=new Set([...b.c,top]);let v=mine.find(k=>kind(b.c[k])!==o.k)??mine.at(-1);if(v===undefined)continue;
+    // 이미 화면에 보인 PC의 카드보다 가려진 NPC의 카드를 바꾸는 편이 낫다
+    for(const c of deck)if(!held.has(c)&&fits(c,b.top)&&kind(c)===o.k)for(const k of new Set([v,mine.at(-1)]))go(k,c,(o.w==='p'?3:2)-(c===o.c?.5:0))}
+    nx.sort((a,b)=>a.cost-b.cost);beam=nx.slice(0,80);if(!nx.length)stuck=o});
+  const B=beam[0];if(!B){ // 같은 공격 카드가 동나서 막히면 그 차례를 보통 카드로 바꿔 다시 짠다
+    if(plain.has('all')&&plain.has(stuck?.i)||plain.size>8)return{steps,fixed:false};return fixOne(steps,new Set([...plain,plain.size>5||stuck?.i===undefined?'all':stuck.i]))}
+  const res=[],hand=w=>slots.flatMap((s,k)=>s.w===w&&s.at<0?[B.c[k]]:[]).join(',');let dealt=false,oi=0,pi=0,sum=0,left={n:0,p:0};for(const s of slots)if(s.at<0)left[s.w]++;
+  const deal=()=>{if(!dealt){dealt=true;res.push({w:'p',v:'카드',x:hand('p')},{w:'n',v:'카드',x:hand('n')},{w:'',v:'공용',x:top})}},firstOp=P.out.findIndex(o=>o.op),cardAt=Math.min(...[...skip].concat(p0)),pre=steps.slice(0,cardAt).filter(text).length;let won=false;
+  P.out.forEach((o,i)=>{if(i>=pre||i>=firstOp)deal();if(won===false&&endAt>=0&&i>=P.out.length-(steps.length-endAt-1)){won=true;res.push({w:'',v:'승리',x:win})}
+    if(o.s)return res.push(o.s);const k=oi++;
+    if(o.op==='draw'){sum=0;left[o.w]+=o.n;res.push({w:o.w,v:'카드',x:slots.flatMap((s,q)=>s.at===k?[B.c[q]]:[]).join(',')})}
+    else{sum=ATK[o.k]?sum+ATK[o.k]:0;left[o.w]--;res.push({w:o.w,v:'버림',x:B.plays[pi++]});const near=P.out.slice(i+1),j=near.findIndex(x=>x.op&&x.w===o.w),mine=near.slice(0,j<0?near.length:j).filter(x=>x.s&&x.s.w===o.w);
+      if(left[o.w]===1){if(!mine.some(x=>CALL.test(x.s.x)))res.push({w:o.w,v:'행동',x:'원카드!'})}
+      else if(ATK[o.k]&&left[o.w]&&!mine.some(x=>x.s.v==='행동'))res.push({w:o.w,v:'행동',x:sum>ATK[o.k]?`되돌리기, ${sum}장`:`공격, ${sum}장`})}});
+  deal();if(!won)res.push({w:'',v:'승리',x:win});
+  const sig=l=>l.filter(s=>/카드|버림|공용/.test(s.v)).map(s=>s.w+s.v[0]+cardsIn(s.x).sort()).sort().join();
+  return{steps:res,fixed:sig(res)!==sig(steps.slice(0,stop))}}
+
 /* steps: [{w:'n'|'p'|'', v:'말'|'카드'|'버림'|'뽑기'|'행동'|'공개'|'공용'|'승리', x}] */
 const EMO=/(?![♠♥♦♣©®™])\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
 const THINGS=[[/사탕|캔디/,'🍬'],[/초콜릿|초코/,'🍫'],[/쿠키|과자/,'🍪'],[/단추/,'🔘'],[/동전|코인/,'🪙'],[/손목시계|시계/,'⌚'],[/반지/,'💍'],[/책|소설/,'📖'],[/장미|꽃/,'🌹'],[/케이크/,'🍰'],[/열쇠/,'🔑'],[/인형/,'🧸'],[/조개/,'🐚'],[/성냥|라이터/,'🔥'],[/사과/,'🍎'],[/딸기/,'🍓'],[/커피/,'☕'],[/술|위스키/,'🥃'],[/펜|만년필/,'🖋️'],[/보석/,'💎'],[/리본/,'🎀']];
@@ -328,9 +411,9 @@ function whyWin(g,H,B,W,win,fold,foul){
   try{if(g==='draw'||g==='holdem'){if((g==='draw'?a.length!==5||b.length!==5:B.length!==5))return'';const x=best([...a,...(g==='holdem'?B:[])]),y=best([...b,...(g==='holdem'?B:[])]);if(x.k!==y.k)return x.k>y.k?`${x.name} > ${y.name}`:'';
       const i=x.score.findIndex((v,k)=>v!==y.score[k]);if(i<1||x.score[i]<y.score[i])return'';const main={1:1,2:2,3:1,4:1,6:2,7:1,8:1}[x.k]||0;return`같은 ${x.name}, ${!main||[4,8].includes(x.k)?'높은 카드':i<=main?'숫자':'남은 카드'} ${vn(x.score[i])} > ${vn(y.score[i])}`}
     if(g==='bj'){const p=bjSum(a),q=bjSum(b);return q>21?`상대가 ${q}로 버스트`:p>21?'':p===q?'두 장으로 만든 블랙잭':`${p} 대 ${q}`}
-    if(g==='bacc')return`${bcSum(a)}점 대 ${bcSum(b)}점`;if(g==='indian')return`${vn(val(rk(a[0])))} > ${vn(val(rk(b[0])))}`;if(g==='high')return`${W[win]}승 ${W[l]}패`;if(g==='maid')return'상대가 조커를 쥠'}catch{}return''}
+    if(g==='bacc')return`${bcSum(a)}점 대 ${bcSum(b)}점`;if(g==='indian')return`${vn(val(rk(a[0])))} > ${vn(val(rk(b[0])))}`;if(g==='high')return`${W[win]}승 ${W[l]}패`;if(g==='maid')return'상대가 조커를 쥠';if(g==='one')return a.length?'':`먼저 다 냄, 상대는 ${b.length}장 남음`}catch{}return''}
 function direct(g,steps,D='n'){ // D: 딜러(바카라는 뱅커)
-  let fixed=false;if(g==='maid')({steps,fixed}=fixMaid(steps));const ev=[],put=(t,o)=>ev.push({t,...o}),H={n:[],p:[]},B=[],open={n:false,p:false},hid=new Set(),count={},W={n:0,p:0},log={n:[],p:[]},held=!!GAMES[g].held,turnOrder=held?['p','n']:[other(D),D];
+  let fixed=false;if(g==='maid')({steps,fixed}=fixMaid(steps));if(g==='one')({steps,fixed}=fixOne(steps));const ev=[],put=(t,o)=>ev.push({t,...o}),H={n:[],p:[]},B=[],open={n:false,p:false},hid=new Set(),count={},W={n:0,p:0},log={n:[],p:[]},held=!!GAMES[g].held,turnOrder=held?['p','n']:[other(D),D];
   let win='',ended=false,dup=[];const lab=(w,text)=>put('lab',{w,text});
   const id=c=>{const k=count[c]=(count[c]||0)+1;if(k>1&&c!=='X'&&!dup.includes(c)&&!steps.some(s=>s.v==='속임수'))dup.push(c);return k>1?c+'~'+k:c};
   const face=w=>g==='indian'?w==='n':held?w==='p':g==='bj';
@@ -646,7 +729,7 @@ $('cropRe').onclick=()=>$('file').click();
 $('cropDel').onclick=()=>{delete imgs[slot.key];store.set('imgs',imgs);$('dCrop').close();slot.done()};
 
 /* ───────── OOC 문구 ───────── */
-let dirty=false;
+let dirty=false,used=store.get('used',[]);if(!Array.isArray(used))used=[];
 const base=()=>location.href.split(/[?#]/)[0].replace(/^(http.*\/)index\.html$/,'$1');
 const LIMIT=1500,count=()=>{const n=$('prompt').value.length;$('len').textContent=`${n.toLocaleString()} / 1,500자`+(n>LIMIT?', 너무 길어요':'')},fresh=()=>{dirty=false;$('prompt').value=promptText();count()};
 // «번호|문장»은 1,500자를 넘을 때만 번호 순서대로 뺀다
@@ -665,7 +748,7 @@ function promptText(){
 - 캐릭터 설정${pc?'과 내 페르소나':''}의 성격, 말투, 버릇, 약점, 둘의 관계와 호칭을 살리고 말투를 끝까지 지켜.«5| 흔한 도발로 때우지 마.»
 - 게임 지식도 설정대로.«c| 모르면 되묻고 엉뚱한 수를, 능숙하면 노련하게.»
 ${cheat}${cfg.cheat==='none'?'':how}
-${cfg.stake?`- 판돈은 ${cfg.stake}.`:'- 판돈: 장소와 인물에 맞는 물건을 이모지로(사탕🍬, 단추🔘, 동전🪙, 아끼는 물건⌚ 등). 카지노면 칩.'}«4| 도중에 더 걸면 N판돈: ⌚.»
+${cfg.stake?`- 판돈은 ${cfg.stake}.`:'- 판돈: 두 인물의 직업, 취향, 장소에서 떠올린 물건을 이모지로. '+(used.length?used.join('')+' 말고 새것으로.':'뻔한 간식은 피한다.')+' 카지노면 칩.'}«4| 도중에 더 걸면 N판돈: {이모지}.»
 
 [${G.label} 규칙]
 ${turn(G.flow)}
@@ -738,7 +821,7 @@ function parse(t){
   const has=q=>steps.some(q);if(!o.g&&steps.filter(s=>s.v==='카드').length>1)o.g=has(s=>/히트|스탠드|버스트/.test(s.x)&&s.v==='행동')?'bj':has(s=>s.v==='뽑기')?'maid':has(s=>s.v==='공용'&&cardsIn(s.x).length===3)?'holdem':cfg.game;
   const last=store.get('last',{}),key=String(o.g||'').trim().toLowerCase(),g=GAMES[key]?key:Object.keys(GAMES).find(k=>GAMES[k].label.replace(/ /g,'')===key.replace(/ /g,'')||key.startsWith(k))||(ALIAS.find(a=>a[0].test(key))||[])[1];if(!g||!steps.some(s=>s.v==='카드')&&!(o.g&&steps.filter(s=>/말|속마음/.test(s.v)).length>1&&MIN[g]))return null;
   if(!cfg.pcTalk)for(let i=steps.length;i--;)if(/말|속마음|지문/.test(steps[i].v)&&steps[i].w==='p')steps.splice(i,1);
-  o.game=g;if(!o.d&&o.dn)o.d=o.dn===o.p?'p':o.dn===o.n?'n':undefined;o.D=whoDeals(g,steps,o.d,cfg.dealer);{const own={};let i=0;for(const s of[...steps]){if(s.v==='카드')break;if(s.v==='판돈'&&s.w){const e=emojiIn(s.x);if(e.length)own[s.w]=e;steps.splice(steps.indexOf(s),1)}}o.stakes={n:own.n||o.stake||[],p:own.p||o.stake||[]}}o.steps=settle(g,fillCards(g,tidyCards(steps),o.D),o.D);o.m=direct(g,o.steps,o.D);o.n=o.n&&!/^NPC 이름$/.test(o.n)?o.n:cfg.nameN||last.n||'NPC';o.p=o.p&&!/^PC 이름$/.test(o.p)?o.p:cfg.nameP||last.p||'PC';if(o.n!=='NPC'||o.p!=='PC')store.set('last',{n:o.n,p:o.p});return o}
+  o.game=g;if(!o.d&&o.dn)o.d=o.dn===o.p?'p':o.dn===o.n?'n':undefined;o.D=whoDeals(g,steps,o.d,cfg.dealer);{const own={};let i=0;for(const s of[...steps]){if(s.v==='카드')break;if(s.v==='판돈'&&s.w){const e=emojiIn(s.x);if(e.length)own[s.w]=e;steps.splice(steps.indexOf(s),1)}}o.stakes={n:own.n||o.stake||[],p:own.p||o.stake||[]};const e=[...new Set([...o.stakes.n,...o.stakes.p])];if(e.length){used=[...new Set([...e,...used])].slice(0,3);store.set('used',used);if(!dirty)fresh()}}o.steps=settle(g,fillCards(g,tidyCards(steps),o.D),o.D);o.m=direct(g,o.steps,o.D);o.n=o.n&&!/^NPC 이름$/.test(o.n)?o.n:cfg.nameN||last.n||'NPC';o.p=o.p&&!/^PC 이름$/.test(o.p)?o.p:cfg.nameP||last.p||'PC';if(o.n!=='NPC'||o.p!=='PC')store.set('last',{n:o.n,p:o.p});return o}
 const OLD='이전 버전에서 만든 링크예요. OOC를 새로 복사해서 보내 주세요.',BAD='게임 기록을 찾지 못했어요. 캐릭터가 준 답변 전체를 복사했는지 확인해 주세요.';
 
 /* ───────── 소리 ───────── */
