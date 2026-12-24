@@ -157,6 +157,10 @@ body:has(#play.done:not([hidden])) #toast{bottom:calc(230px + env(safe-area-inse
   #nar{top:39%;max-width:640px;font-size:1.08rem}#ver{top:38.5%;font-size:clamp(1.9rem,4.6vh,2.8rem);padding:1px 12px}#why{top:calc(38.5% + 2px + clamp(1.9rem,4.6vh,2.8rem)*1.25);font-size:1.05rem}#cap{top:39%;font-size:1.6rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}#cap.go{animation:none;opacity:0}}
+.fixnote{margin-top:0;border-radius:0 0 9px 9px;padding:0 12px 8px;min-height:0;color:#e8c06a}
+#hint{border-radius:9px 9px 0 0;padding-bottom:4px;min-height:0}
+.fixnote br{display:none}@media(max-width:520px){.fixnote br{display:inline}.fixnote,#hint{font-size:.86rem;line-height:1.45}}
+@media(max-width:380px){#home h1{font-size:1.15rem;word-break:keep-all}#home h1{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -174,6 +178,7 @@ body:has(#play.done:not([hidden])) #toast{bottom:calc(230px + env(safe-area-inse
   <div class="deal" role="group" aria-labelledby="dlab"><span id="dlab">딜러</span><button id="dln"></button><button id="dlp"></button></div>
   <div class="two"><button class="btn main" id="copy">OOC 복사</button><button class="btn" id="paste">결과 붙여넣기</button></div>
   <p class="hint" id="hint" role="status"></p>
+  <p class="hint fixnote">AI가 게임 결과를 잘못 써도 <br>사이트가 자동으로 자연스럽게 고쳐 드려요.</p>
   <details id="edit"><summary>수정하기</summary>
     <div class="fold">
       <label class="f">추가 요청<textarea id="extra" rows="2" maxlength="100" placeholder="예: 소원권을 건 내기. 서로 존댓말."></textarea></label>
@@ -908,7 +913,7 @@ $('play').onclick=()=>{if(!run?.rec)run?.poke()};
 for(const w of['n','p'])$('a'+w).onclick=e=>{e.stopPropagation();if(REC)return;const nm=cur[w];askImg(w,nm,()=>face($('a'+w),imgOf(w,nm),nm[0]))};
 
 /* ───────── 첫 화면 ───────── */
-const HINT_=()=>cfg.form==='text'?'복사한 문구를 채팅에 보내고, 캐릭터의 답변을 복사해 와서 결과 붙여넣기를 누르세요.':'복사한 문구를 채팅에 보내고, 캐릭터가 준 링크를 누르세요. 안 눌리면 답변을 복사해서 결과 붙여넣기를 누르세요.';
+const HINT_=()=>cfg.form==='text'?'복사한 문구를 채팅에 보내고, 답변을 복사해 와서 결과 붙여넣기를 누르세요.':'복사한 문구를 채팅에 보내고, 캐릭터가 준 링크를 누르세요. 안 눌리면 답변을 복사해서 결과 붙여넣기를 누르세요.';
 const hint=(t,err)=>{$('hint').textContent=t;$('hint').className='hint'+(err?' err':'')};
 const save=()=>store.set('cfg',cfg);
 function heads(){for(const[w,id,f]of[['n','hn','nameN'],['p','hp','nameP']])face($(id),imgOf(w,cfg[f].trim()),(w==='n'?'NPC':'PC')+' 사진')}
