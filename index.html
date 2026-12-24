@@ -125,6 +125,8 @@ dialog input[type=range]{width:100%;height:36px;accent-color:var(--paper)}
 @keyframes cap{0%{opacity:0;transform:scale(1.4)}18%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-12px)}}
 #ver{position:absolute;left:0;right:0;top:168px;text-align:center;pointer-events:none;padding:4px 12px;background:linear-gradient(90deg,transparent,rgba(12,3,5,.84) 25% 75%,transparent);font:700 clamp(1.8rem,8.4vw,3.4rem)/1.25 var(--disp);text-shadow:0 3px 22px #000,0 0 5px #000;opacity:0}
 #ver.on{opacity:1;animation:slam .55s cubic-bezier(.2,1.5,.4,1)}
+#why{position:absolute;left:0;right:0;top:calc(168px + 8px + clamp(1.8rem,8.4vw,3.4rem)*1.25);padding:1px 12px 6px;text-align:center;pointer-events:none;font-weight:500;font-size:.95rem;color:#f0c878;background:linear-gradient(90deg,transparent,rgba(12,3,5,.84) 25% 75%,transparent);opacity:0}
+#why.on{opacity:1;transition:opacity .4s .5s}
 @keyframes slam{from{opacity:0;transform:scale(1.9)}}
 .acts{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;z-index:2}
 .acts .btn{white-space:nowrap;padding:10px 14px}
@@ -137,6 +139,8 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none}
 #toast:empty{display:none}
 body:has(#play:not([hidden])) #toast{bottom:calc(186px + env(safe-area-inset-bottom))}
 body:has(#play.done:not([hidden])) #toast{bottom:calc(230px + env(safe-area-inset-bottom))}
+/* 휴대폰: 승리 글자를 두 사람의 카드 사이에 둔다. 홀덤은 가운데에 공용 카드가 있어 위쪽에 둔다 */
+@media(max-width:899px){#play:not([data-g=holdem]) #ver{top:42.5%}#play:not([data-g=holdem]) #why{top:calc(42.5% + 8px + clamp(1.8rem,8.4vw,3.4rem)*1.25)}}
 @media(min-width:900px){
   .seat{--av:124px;max-width:min(790px,64vw);left:28px;right:28px}
   .av{font-size:2.6rem}
@@ -150,7 +154,7 @@ body:has(#play.done:not([hidden])) #toast{bottom:calc(230px + env(safe-area-inse
   #sn .th{right:auto}
   .th{padding:16px 20px}
   .acts{right:auto;left:28px;bottom:28px;justify-content:flex-start}
-  #nar{top:39%;max-width:640px;font-size:1.08rem}#ver{top:38.5%;font-size:clamp(1.9rem,4.6vh,2.8rem);padding:1px 12px}#cap{top:39%;font-size:1.6rem}
+  #nar{top:39%;max-width:640px;font-size:1.08rem}#ver{top:38.5%;font-size:clamp(1.9rem,4.6vh,2.8rem);padding:1px 12px}#why{top:calc(38.5% + 2px + clamp(1.9rem,4.6vh,2.8rem)*1.25);font-size:1.05rem}#cap{top:39%;font-size:1.6rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}#cap.go{animation:none;opacity:0}}
 </style>
@@ -192,7 +196,7 @@ body:has(#play.done:not([hidden])) #toast{bottom:calc(230px + env(safe-area-inse
 <main id="play" hidden>
   <div class="bar"><button id="back">처음으로</button><b id="gname"></b><button id="snd"></button></div>
   <section class="seat" id="sn"><button class="av" id="an"></button><div class="box"><div class="who"><b id="nn"></b><span class="dt" id="dn"></span><span id="ln"></span></div><div class="lay"><div class="bub" id="bn" aria-hidden="true"></div><div class="th" id="tn" aria-hidden="true"></div></div></div></section>
-  <div id="nar"></div><div id="flash"></div><div id="cap"></div><div id="ver" role="status"></div>
+  <div id="nar"></div><div id="flash"></div><div id="cap"></div><div id="ver" role="status"></div><div id="why"></div>
   <section class="seat" id="sp"><button class="av" id="ap"></button><div class="box"><div class="who"><b id="np"></b><span class="dt" id="dp"></span><span id="lp"></span></div><div class="lay"><div class="bub" id="bp" aria-hidden="true"></div><div class="th" id="tp" aria-hidden="true"></div></div></div></section>
   <div class="acts" id="acts"></div>
   <div class="sr" id="live" aria-live="polite"></div>
@@ -239,11 +243,11 @@ bj:{label:'블랙잭',desc:'21에 가까운 쪽이 승리',ex:'지문: {지문} 
 draw:{label:'파이브카드 포커',desc:'한 번 바꾸고 족보로 승부',ex:'지문: {지문} / N말: {말} / P카드: S4, H4, D9, CK, C2 / N카드: HJ, D7, S7, C10, H3 / P속마음: {생각} / P버림: D9, C2 / P카드: S8, D4 / N버림: HJ, C10, H3 / N카드: C7, SA, D2 / N말: {말} / N행동: 레이즈 / P말: {말} / P행동: 콜 / 공개 / 승리: N',held:true,flow:`1. 다섯 장씩 받고 자기 패만 본다.
 2. P, N 순서로 딱 한 번, 0~3장을 버리고 같은 수를 새로 받는다.
 3. 베팅, 레이즈, 콜. 폴드하면 바로 진다.
-4. 공개해 족보로 겨룬다. 스트레이트 플러시>포카드>풀하우스>플러시>스트레이트>트리플>투페어>원페어>노페어.`,
+4. 공개해 족보로 겨룬다. 스트레이트 플러시>포카드>풀하우스>플러시>스트레이트>트리플>투페어>원페어>노페어. 같으면 그 숫자, 그다음 남은 카드가 높은 쪽.`,
  demo:`N말:판돈은 넉넉히 가져왔지?|P카드:SK,HK,D4,C9,S2|N카드:HQ,DQ,C7,S5,D8|P말:흠, 나쁘지 않아.|P버림:D4,S2|P카드:CK,H6|N버림:C7,S5,D8|N카드:CQ,H3,DA|P속마음:킹이 석 장. 웃으면 안 돼.|N말:눈썹이 움직였어. 좋은 게 왔나 봐?|N행동:레이즈|P말:네 손끝이나 신경 써.|P행동:콜|N속마음:왜 저렇게 침착하지?|N말:후회하지 마.|공개|승리:P|N말:하, 이걸 숨기고 있었다고?|P말:눈썹까지 연기였거든.`},
 holdem:{label:'텍사스 홀덤',desc:'공용 카드 다섯 장과 배짱',ex:'지문: {지문} / N말: {말} / P카드: S9, HA / N카드: DK, CQ / P속마음: {생각} / 공용: D4, SK, H7 / N행동: 베팅 / N말: {말} / P행동: 콜 / 공용: C2 / P말: {말} / 공용: DA / N행동: 레이즈 / P행동: 콜 / 공개 / 승리: P',held:true,flow:`1. 두 장씩 받고 자기 패만 본다. 공용 카드는 둘 다 본다.
 2. 공용을 3장, 1장, 1장 순서로 깔고 사이마다 체크, 베팅, 레이즈, 콜, 올인. 폴드하면 바로 진다.
-3. 공개해 자기 2장+공용 5장 중 가장 좋은 5장으로 겨룬다. 스트레이트 플러시>포카드>풀하우스>플러시>스트레이트>트리플>투페어>원페어>노페어.`,
+3. 공개해 자기 2장+공용 5장 중 가장 좋은 5장으로 겨룬다. 스트레이트 플러시>포카드>풀하우스>플러시>스트레이트>트리플>투페어>원페어>노페어. 같으면 그 숫자, 그다음 남은 카드가 높은 쪽.`,
  demo:`N말:카드 섞는 손이 떨리네?|P카드:SJ,HJ|N카드:DA,CK|N행동:베팅|P행동:콜|공용:D9,CA,S4|N말:이 바닥, 마음에 드는데.|N속마음:에이스가 맞았다. 천천히 끌어들이자.|P말:그 말, 진심이야 허세야?|공용:C6|P행동:체크|N행동:베팅|P행동:콜|N말:마지막 한 장 남았어.|공용:DJ|N행동:올인|N말:여기서 접으면 용서해 줄게.|P속마음:나왔다. 진짜로 나왔어.|P말:용서는 이긴 사람이 하는 거지.|P행동:콜|공개|승리:P|N말:그 한 장이, 하필.|P말:하필이라니. 기다렸는데.`},
 indian:{label:'인디언 포커',desc:'내 카드만 나에게 안 보인다',ex:'지문: {지문} / N말: {말} / P카드: S5 / N카드: DJ / N지문: {지문} / N속마음: {생각} / P행동: 베팅 / P말: {말} / N행동: 레이즈 / N말: {말} / P속마음: {생각} / P행동: 콜 / 공개 / 승리: N',held:true,flow:`1. 한 장씩 이마에 붙인다. N은 P카드만, P는 N카드만 보이고 자기 카드는 모른다.
 2. 높은 숫자가 이긴다(A 최고).
@@ -310,6 +314,14 @@ function fixMaid(steps){
 const EMO=/(?![♠♥♦♣©®™])\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
 const THINGS=[[/사탕|캔디/,'🍬'],[/초콜릿|초코/,'🍫'],[/쿠키|과자/,'🍪'],[/단추/,'🔘'],[/동전|코인/,'🪙'],[/손목시계|시계/,'⌚'],[/반지/,'💍'],[/책|소설/,'📖'],[/장미|꽃/,'🌹'],[/케이크/,'🍰'],[/열쇠/,'🔑'],[/인형/,'🧸'],[/조개/,'🐚'],[/성냥|라이터/,'🔥'],[/사과/,'🍎'],[/딸기/,'🍓'],[/커피/,'☕'],[/술|위스키/,'🥃'],[/펜|만년필/,'🖋️'],[/보석/,'💎'],[/리본/,'🎀']];
 const emojiIn=t=>{const e=[...new Set((String(t||'').match(EMO)||[]))].slice(0,6);if(e.length||/칩/.test(t||''))return e;const h=THINGS.find(k=>k[0].test(t||''));return h?[h[1]]:[]};
+/* 이긴 이유 한 줄 */
+const vn=v=>({14:'A',13:'K',12:'Q',11:'J'}[v]||v);
+function whyWin(g,H,B,W,win,fold,foul){
+  if(win!=='n'&&win!=='p')return'';const l=other(win);if(foul)return foul===l?'속임수를 들켜 반칙패':'';if(fold)return'상대가 포기';const a=H[win],b=H[l];
+  try{if(g==='draw'||g==='holdem'){if((g==='draw'?a.length!==5||b.length!==5:B.length!==5))return'';const x=best([...a,...(g==='holdem'?B:[])]),y=best([...b,...(g==='holdem'?B:[])]);if(x.k!==y.k)return x.k>y.k?`${x.name} > ${y.name}`:'';
+      const i=x.score.findIndex((v,k)=>v!==y.score[k]);if(i<1||x.score[i]<y.score[i])return'';const main={1:1,2:2,3:1,4:1,6:2,7:1,8:1}[x.k]||0;return`같은 ${x.name}, ${!main||[4,8].includes(x.k)?'높은 카드':i<=main?'숫자':'남은 카드'} ${vn(x.score[i])} > ${vn(y.score[i])}`}
+    if(g==='bj'){const p=bjSum(a),q=bjSum(b);return q>21?`상대가 ${q}로 버스트`:p>21?'':p===q?'두 장으로 만든 블랙잭':`${p} 대 ${q}`}
+    if(g==='bacc')return`${bcSum(a)}점 대 ${bcSum(b)}점`;if(g==='indian')return`${vn(val(rk(a[0])))} > ${vn(val(rk(b[0])))}`;if(g==='high')return`${W[win]}승 ${W[l]}패`;if(g==='maid')return'상대가 조커를 쥠'}catch{}return''}
 function direct(g,steps,D='n'){ // D: 딜러(바카라는 뱅커)
   let fixed=false;if(g==='maid')({steps,fixed}=fixMaid(steps));const ev=[],put=(t,o)=>ev.push({t,...o}),H={n:[],p:[]},B=[],open={n:false,p:false},hid=new Set(),count={},W={n:0,p:0},log={n:[],p:[]},held=!!GAMES[g].held,turnOrder=held?['p','n']:[other(D),D];
   let win='',ended=false,dup=[];const lab=(w,text)=>put('lab',{w,text});
@@ -333,7 +345,7 @@ function direct(g,steps,D='n'){ // D: 딜러(바카라는 뱅커)
     if(!fold)for(const w of turnOrder)if(!open[w]&&(g==='one'||g==='maid'?false:held||H[w].some(c=>hid.has(c))))reveal(w);labels();
     const real=fold||(foul&&(x||other(foul)))||judge();win=g==='maid'&&real?real:x||real;if(g==='maid'&&real&&real!=='d')lab(other(real),'조커를 쥠');let key=[];
     if((win==='n'||win==='p')&&!fold){if(g==='draw'&&H[win].length===5)key=eval5(H[win]).key;if(g==='holdem'&&H[win].length===2&&B.length===5)key=best([...H[win],...B]).key}
-    direct.real=real;direct.odd=x&&real&&x!==real?real:'';if(foul&&win===other(foul))lab(foul,'반칙패');put('end',{win,key:foul?[]:key})};
+    direct.real=real;direct.odd=x&&real&&x!==real?real:'';if(foul&&win===other(foul))lab(foul,'반칙패');direct.why=direct.odd?'':whyWin(g,H,B,W,win,fold,foul);put('end',{win,key:foul?[]:key})};
   for(const s of steps.slice(0,140)){const{w,v,x}=s,cs=cardsIn(x);
     if(v==='말'||v==='속마음'){if(x)put('say',{w,x,think:v==='속마음'})}
     else if(v==='카드'&&w&&!ended){
@@ -364,7 +376,7 @@ function direct(g,steps,D='n'){ // D: 딜러(바카라는 뱅커)
   // 공개 직전과 마지막 카드 직전의 대사는 긴장 연출
   ev.forEach((e,i)=>{if(e.t!=='say')return;const nx=ev.slice(i+1).filter(x=>x.t!=='lab'&&x.t!=='nar'),j=nx.findIndex(x=>x.t!=='say'&&x.t!=='act');e.tense=j>=0&&nx.slice(0,j).filter(x=>x.t==='say').length<2&&(nx[j].t==='turn'&&nx[j].slow||nx[j].t==='turn'&&nx[j+1]?.slow||nx[j].slow||nx[j].t==='end')});
   const T=w=>g==='high'?`${log[w].join(' → ')} (${W[w]}승)`:(g==='one'||g==='maid')&&!H[w].length?'카드를 모두 털어 냄':`${H[w].map(show).join(' ')||'없음'}${g==='bj'?` (합 ${bjSum(H[w])})`:g==='bacc'?` (${bcSum(H[w])}점)`:g==='draw'&&H[w].length===5?` (${eval5(H[w]).name})`:g==='holdem'&&H[w].length===2&&B.length===5?` (${best([...H[w],...B]).name})`:''}`;
-  return{ev,win,txt:{n:T('n'),p:T('p')},board:B.map(show).join(' '),odd:direct.odd,real:direct.real,foul,cheats,dup:dup.map(show),fold,fixed};
+  return{ev,win,txt:{n:T('n'),p:T('p')},board:B.map(show).join(' '),odd:direct.odd,real:direct.real,why:direct.why||'',foul,cheats,dup:dup.map(show),fold,fixed};
 }
 /* AI가 자주 하는 실수를 바로잡는다: 숨긴 카드를 XX로 적기, 손패 전체를 다시 적기, 공개할 때 처음 보이는 카드 */
 function tidyCards(steps){
@@ -717,9 +729,9 @@ async function start(o,rec){
   const sleep=ms=>r.skip||r.dead?Promise.resolve():new Promise(f=>{const d=()=>{clearTimeout(t);r.waits.delete(d);if(r.wait===d)r.wait=null;f()},t=setTimeout(d,ms);r.waits.add(d)});
   const hold=ms=>{const p=sleep(ms);r.wait=[...r.waits].pop();return p};           // 화면을 누르면 넘어가는 대기
   const g=GAMES[o.game],held=!!g.held,name={n:o.n,p:o.p};
-  $('home').hidden=true;$('play').hidden=false;scrollTo(0,0);document.title=`${o.n} 대 ${o.p}, ${g.label}`;$('gname').textContent=g.label;
+  $('home').hidden=true;$('play').hidden=false;scrollTo(0,0);document.title=`${o.n} 대 ${o.p}, ${g.label}`;$('gname').textContent=g.label;$('play').dataset.g=o.game;
   for(const w of['n','p']){$('n'+w).textContent=name[w];$('d'+w).textContent=w===o.D?(o.game==='bacc'?'뱅커':'딜러'):'';$('l'+w).textContent='';$('b'+w).className='bub';$('b'+w).textContent='';$('t'+w).className='th';$('t'+w).textContent='';$('s'+w).className='seat';face($('a'+w),imgOf(w,name[w]),name[w][0]);$('a'+w).setAttribute('aria-label',name[w]+' 두상 이미지 바꾸기')}
-  $('ver').className='';$('ver').textContent='';$('cap').className='';
+  $('ver').className='';$('ver').textContent='';$('why').className='';$('why').textContent='';$('cap').className='';
   const sk=document.createElement('button');sk.className='btn';sk.textContent=rec?'녹화 취소':'결과로 건너뛰기';if(rec)sk.classList.add('rec');r.rec=rec;$('play').classList.remove('done');sk.onclick=e=>{e.stopPropagation();if(rec){stop();doneBar(o)}else{r.poke(true);G3?.hurry()}};$('acts').replaceChildren(sk);
   G3?.clear();G3?.mode(false);G3?.view('table');G3?.mood(0);G3?.spot(0);
   const cap=(t,k='')=>{const c=$('cap');c.className='';c.textContent=t;void c.offsetWidth;c.className='go '+k};$('flash').className='';$('nar').className='';
@@ -754,7 +766,7 @@ async function start(o,rec){
     else if(e.t==='caught'){$('s'+e.w).classList.remove('sly');cap('들켰다!','hit');$('flash').className='';$('nar').className='';void $('flash').offsetWidth;$('flash').className='go';S?.shake(.34);S?.scatter();S?.mood(0);S?.view('table');noise(300,.5,.6);sfx.flip();$('s'+e.w).classList.add('foul');await sleep(1500);$('s'+e.w).classList.remove('foul')}
     else if(e.t==='cap'){cap(e.text);await sleep(700)}
     else if(e.t==='lab')$('l'+e.w).textContent=e.text;
-    else if(e.t==='end'){S?.mood(0);S?.view('table');await sleep(500);if(r.dead)return;S?.lift(e.key);const v=$('ver');v.textContent=!e.win?'게임 종료':e.win==='d'?'무승부':name[e.win]+' 승리';v.className='on';S?.shake(.16);noise(420,.4,.4);
+    else if(e.t==='end'){S?.mood(0);S?.view('table');await sleep(500);if(r.dead)return;S?.lift(e.key);const v=$('ver');v.textContent=!e.win?'게임 종료':e.win==='d'?'무승부':name[e.win]+' 승리';v.className='on';$('why').textContent=o.m.why;$('why').className=o.m.why?'on':'';S?.shake(.16);noise(420,.4,.4);
       if(e.win&&e.win!=='d'){$('s'+e.win).classList.add('won');$('s'+other(e.win)).classList.add('lost');S?.spot(e.win==='n'?-1.8:1.8);$('sn').classList.remove('sly');$('sp').classList.remove('sly');S?.collect(e.win);sfx.chip()}await sleep(1100)}
   }
   if(r.dead)return;const odd=[];if(o.m.dup.length)odd.push('같은 카드가 두 번 나왔어요: '+o.m.dup.join(' '));if(o.m.odd)odd.push('카드로 따지면 '+(o.m.odd==='d'?'무승부':name[o.m.odd]+' 승리')+'예요.');if(rec){}else if(odd.length)toast('AI가 쓴 기록 그대로 보여 드렸어요. '+odd.join(' '),7000);else if(o.m.fixed||o.steps.fixed)toast('AI가 카드를 헷갈려서, 이야기의 승패에 맞게 카드를 조금 다듬었어요.',5000);
@@ -766,7 +778,7 @@ function doneBar(o){
   $('acts').replaceChildren(B('다음 판 OOC 복사',async()=>{cfg.game=o.game;save();fresh();if(!await copyText($('prompt').value))return toast('복사가 막혔어요. 처음 화면의 수정하기에서 직접 복사해 주세요.');toast('OOC를 복사했어요. 채팅에 보낸 뒤 답변을 복사해 오세요.',4500);$('acts').firstChild.replaceWith(B('결과 붙여넣기',pasteNow,1))},1),
     B('영상 저장',()=>record(o)),B('결과 복사',async()=>toast(await copyText(report(o))?'결과를 복사했어요.':'복사가 막혔어요.')),B('다시 보기',()=>start(o)));
 }
-const report=o=>`(OOC: 방금 한 ${GAMES[o.game].label} 결과야. 이 결과와 오간 대사를 반영해서 역할극을 이어 줘.\n${o.n}: ${o.m.txt.n}\n${o.p}: ${o.m.txt.p}${o.m.board?`\n공용 카드: ${o.m.board}`:''}${o.stakes.n.length||o.stakes.p.length||o.m.ev.some(e=>e.t==='stake')?`\n판돈: ${['n','p'].map(w=>`${w==='n'?o.n:o.p} ${[...new Set([...o.stakes[w],...o.m.ev.filter(e=>e.w===w&&e.e).flatMap(e=>e.e)])].join('')||'칩'}`).join(', ')}`:''}${o.m.cheats.map(c=>`\n속임수: ${c.w==='n'?o.n:o.p}, ${c.text||c.t}${c.caught?' (들킴)':' (들키지 않음, 상대는 모름)'}`).join('')}\n결과: ${!o.m.win?'판정 없음':o.m.win==='d'?'무승부':(o.m.win==='n'?o.n:o.p)+' 승리'})`;
+const report=o=>`(OOC: 방금 한 ${GAMES[o.game].label} 결과야. 이 결과와 오간 대사를 반영해서 역할극을 이어 줘.\n${o.n}: ${o.m.txt.n}\n${o.p}: ${o.m.txt.p}${o.m.board?`\n공용 카드: ${o.m.board}`:''}${o.stakes.n.length||o.stakes.p.length||o.m.ev.some(e=>e.t==='stake')?`\n판돈: ${['n','p'].map(w=>`${w==='n'?o.n:o.p} ${[...new Set([...o.stakes[w],...o.m.ev.filter(e=>e.w===w&&e.e).flatMap(e=>e.e)])].join('')||'칩'}`).join(', ')}`:''}${o.m.cheats.map(c=>`\n속임수: ${c.w==='n'?o.n:o.p}, ${c.text||c.t}${c.caught?' (들킴)':' (들키지 않음, 상대는 모름)'}`).join('')}\n결과: ${!o.m.win?'판정 없음':o.m.win==='d'?'무승부':(o.m.win==='n'?o.n:o.p)+' 승리'+(o.m.why?` (${o.m.why})`:'')})`;
 $('play').onclick=()=>{if(!run?.rec)run?.poke()};
 for(const w of['n','p'])$('a'+w).onclick=e=>{e.stopPropagation();if(REC)return;const nm=cur[w];askImg(w,nm,()=>face($('a'+w),imgOf(w,nm),nm[0]))};
 
@@ -843,8 +855,8 @@ function paintUI(x){
       const ox=w==='p'?q.right:q.left-76,oy=w==='p'?q.bottom-64:q.top+2;for(const[i,rad]of[[1,8],[2,6],[3,4]]){x.beginPath();x.arc(ox+v('--x'+i),oy+v('--y'+i),rad,0,7);x.fill()}x.fillStyle='#fff';text(th);x.globalAlpha=1}}
   {const el=$('nar'),o=vis(el);if(el.textContent&&o>.01){const q=box(el),c=cs(el);x.globalAlpha=o;x.fillStyle=c.backgroundColor;rr(q,10);x.fill();x.fillStyle=c.color;text(el);x.globalAlpha=1}}
   {const o=vis($('flash'));if(o>.01){const g=x.createRadialGradient(innerWidth/2,innerHeight/2,innerHeight*.2,innerWidth/2,innerHeight/2,innerHeight*.75);g.addColorStop(0,'rgba(255,40,40,.1)');g.addColorStop(1,'rgba(255,20,30,.85)');x.globalAlpha=o;x.fillStyle=g;x.fillRect(0,0,innerWidth,innerHeight);x.globalAlpha=1}}
-  for(const id of['cap','ver']){const el=$(id),o=vis(el);if(!el.textContent||o<.01)continue;const q=box(el),k=q.height/el.offsetHeight,st=cs(el);x.globalAlpha=o;
-    if(id==='ver'){const g=x.createLinearGradient(q.left,0,q.right,0);g.addColorStop(0,'rgba(12,3,5,0)');g.addColorStop(.25,'rgba(12,3,5,.84)');g.addColorStop(.75,'rgba(12,3,5,.84)');g.addColorStop(1,'rgba(12,3,5,0)');x.fillStyle=g;x.fillRect(q.left,q.top,q.width,q.height)}
+  for(const id of['cap','ver','why']){const el=$(id),o=vis(el);if(!el.textContent||o<.01)continue;const q=box(el),k=q.height/el.offsetHeight,st=cs(el);x.globalAlpha=o;
+    if(id!=='cap'){const g=x.createLinearGradient(q.left,0,q.right,0);g.addColorStop(0,'rgba(12,3,5,0)');g.addColorStop(.25,'rgba(12,3,5,.84)');g.addColorStop(.75,'rgba(12,3,5,.84)');g.addColorStop(1,'rgba(12,3,5,0)');x.fillStyle=g;x.fillRect(q.left,q.top,q.width,q.height)}
     x.fillStyle=st.color;shadow('#000',12,2);text(el,st,k);plain();x.globalAlpha=1}
 }
 function recFrame(){if(!REC)return;const{x,c,k}=REC;x.setTransform(1,0,0,1,0,0);x.drawImage($('gl'),0,0,c.width,c.height);x.setTransform(k,0,0,k,0,0);try{paintUI(x)}catch(e){console.warn(e)}}
