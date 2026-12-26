@@ -74,7 +74,8 @@ dialog input[type=range]{width:100%;height:36px;accent-color:var(--paper)}
 .bar{position:absolute;inset:8px 10px auto;display:flex;justify-content:space-between;align-items:center;z-index:2}
 .bar button{background:none;border:0;min-height:44px;padding:0 8px;color:var(--dim)}
 .bar button:hover{color:#fff}
-.bar b{font:700 1rem var(--disp)}
+.bar>button{flex:1;text-align:left}.bar>span{flex:1;display:flex;justify-content:flex-end;align-items:center}#cam{min-width:44px;display:grid;place-items:center}.done #cam{display:none}#snd{white-space:nowrap}
+.bar b{white-space:nowrap;font:700 1rem var(--disp)}
 .seat{position:absolute;left:12px;right:12px;display:flex;gap:16px;align-items:center;max-width:430px;z-index:1}
 #sn{top:54px}
 #sp{bottom:calc(84px + env(safe-area-inset-bottom));flex-direction:row-reverse;margin-left:auto}
@@ -130,11 +131,12 @@ dialog input[type=range]{width:100%;height:36px;accent-color:var(--paper)}
 @keyframes slam{from{opacity:0;transform:scale(1.9)}}
 .acts{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;z-index:2}
 .acts .btn{white-space:nowrap;padding:10px 14px}
+#dShot img{display:block;max-width:100%;max-height:56dvh;margin:0 auto 4px;border-radius:8px}
 #dVid video{display:block;width:100%;max-height:56dvh;background:#000;border-radius:8px;margin-bottom:8px}
 a.btn{display:inline-grid;place-items:center;text-decoration:none}
 .rec:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff4a4a;margin-right:9px;animation:blink 1s infinite alternate}
 @keyframes blink{to{opacity:.25}}
-@media(max-width:899px){.done .acts{flex-wrap:wrap}.done .acts .btn{flex:1 1 44%;padding:8px 6px;min-height:46px}.done #sp{bottom:calc(126px + env(safe-area-inset-bottom))}}
+@media(max-width:899px){.done .acts{flex-wrap:wrap}.done .acts .btn{flex:1 1 28%;padding:8px 6px;min-height:46px}.done #sp{bottom:calc(126px + env(safe-area-inset-bottom))}}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--deep);border:1px solid var(--line);padding:9px 16px;border-radius:9px;z-index:9;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 #toast:empty{display:none}
 body:has(#play:not([hidden])) #toast{bottom:calc(186px + env(safe-area-inset-bottom))}
@@ -199,7 +201,7 @@ body:has(#play.done:not([hidden])) #toast{bottom:calc(230px + env(safe-area-inse
 </main>
 
 <main id="play" hidden>
-  <div class="bar"><button id="back">처음으로</button><b id="gname"></b><button id="snd"></button></div>
+  <div class="bar"><button id="back">처음으로</button><b id="gname"></b><span><button id="cam" aria-label="스크린샷" title="스크린샷"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.800"/></svg></button><button id="snd"></button></span></div>
   <section class="seat" id="sn"><button class="av" id="an"></button><div class="box"><div class="who"><b id="nn"></b><span class="dt" id="dn"></span><span id="ln"></span></div><div class="lay"><div class="bub" id="bn" aria-hidden="true"></div><div class="th" id="tn" aria-hidden="true"></div></div></div></section>
   <div id="nar"></div><div id="flash"></div><div id="cap"></div><div id="ver" role="status"></div><div id="why"></div>
   <section class="seat" id="sp"><button class="av" id="ap"></button><div class="box"><div class="who"><b id="np"></b><span class="dt" id="dp"></span><span id="lp"></span></div><div class="lay"><div class="bub" id="bp" aria-hidden="true"></div><div class="th" id="tp" aria-hidden="true"></div></div></div></section>
@@ -210,6 +212,7 @@ body:has(#play.done:not([hidden])) #toast{bottom:calc(230px + env(safe-area-inse
 <dialog id="dPaste"><h2>캐릭터의 답변을 붙여넣으세요</h2><textarea id="pasteBox" rows="6" aria-label="답변"></textarea><p id="pasteErr" role="alert" style="margin-top:8px"></p><div class="row"><button class="btn main" id="pasteGo">시작</button><button class="btn" id="pasteNo">닫기</button></div></dialog>
 <dialog id="dCrop"><h2>얼굴이 가운데 오게 끌어 주세요</h2><canvas id="cv" width="360" height="360"></canvas><input type="range" id="zoom" min="1" max="6" step=".02" aria-label="확대"><div class="row"><button class="btn main" id="cropOk">완료</button><button class="btn" id="cropRe">다른 사진</button><button class="btn" id="cropDel">사진 지우기</button></div></dialog>
 <dialog id="dVid"><h2>영상이 완성됐어요</h2><video id="vid" controls playsinline></video><p id="vidInfo"></p><div class="row"><a class="btn main" id="vidSave">기기에 저장</a><button class="btn" id="vidShare">공유하기</button><button class="btn" id="vidNo">닫기</button></div></dialog>
+<dialog id="dShot"><h2>스크린샷을 찍었어요</h2><img id="shot" alt="방금 찍은 게임 화면"><div class="row"><a class="btn main" id="shotSave">기기에 저장</a><button class="btn" id="shotShare">공유하기</button><button class="btn" id="shotNo">닫기</button></div></dialog>
 <input type="file" id="file" accept="image/*" hidden>
 <div id="toast" role="status"></div>
 <script src="characters.js"></script>
@@ -861,6 +864,7 @@ async function start(o,rec){
   const g=GAMES[o.game],held=!!g.held,name={n:o.n,p:o.p};
   $('home').hidden=true;$('play').hidden=false;scrollTo(0,0);document.title=`${o.n} 대 ${o.p}, ${g.label}`;$('gname').textContent=g.label;$('play').dataset.g=o.game;
   for(const w of['n','p']){$('n'+w).textContent=name[w];$('d'+w).textContent=w===o.D?(o.game==='bacc'?'뱅커':'딜러'):'';$('l'+w).textContent='';$('b'+w).className='bub';$('b'+w).textContent='';$('t'+w).className='th';$('t'+w).textContent='';$('s'+w).className='seat';face($('a'+w),imgOf(w,name[w]),name[w][0]);$('a'+w).setAttribute('aria-label',name[w]+' 두상 이미지 바꾸기')}
+  if(G3)for(const w of['n','p']){const im=$('a'+w).querySelector('img');if(im)imgFor(im)}
   $('ver').className='';$('ver').textContent='';$('why').className='';$('why').textContent='';$('cap').className='';
   const sk=document.createElement('button');sk.className='btn';sk.textContent=rec?'녹화 취소':'결과로 건너뛰기';if(rec)sk.classList.add('rec');r.rec=rec;$('play').classList.remove('done');sk.onclick=e=>{e.stopPropagation();if(rec){stop();doneBar(o)}else{r.poke(true);G3?.hurry()}};$('acts').replaceChildren(sk);
   G3?.clear();G3?.mode(false);G3?.view('table');G3?.mood(0);G3?.spot(0);
@@ -908,7 +912,7 @@ function doneBar(o){
   $('play').classList.add('done');
   const B=(t,f,m)=>{const b=document.createElement('button');b.className='btn'+(m?' main':'');b.textContent=t;b.onclick=e=>{e.stopPropagation();f()};return b};
   $('acts').replaceChildren(B('다음 판 OOC 복사',async()=>{cfg.game=o.game;save();fresh();if(!await copyText($('prompt').value))return toast('복사가 막혔어요. 처음 화면의 수정하기에서 직접 복사해 주세요.');toast('OOC를 복사했어요. 채팅에 보낸 뒤 답변을 복사해 오세요.',4500);$('acts').firstChild.replaceWith(B('결과 붙여넣기',pasteNow,1))},1),
-    B('영상 저장',()=>record(o)),B('결과 복사',async()=>toast(await copyText(report(o))?'결과를 복사했어요.':'복사가 막혔어요.')),B('다시 보기',()=>start(o)));
+    B('스크린샷',shoot),B('영상 저장',()=>record(o)),B('결과 복사',async()=>toast(await copyText(report(o))?'결과를 복사했어요.':'복사가 막혔어요.')),B('다시 보기',()=>start(o)));
 }
 const report=o=>`(OOC: 방금 한 ${GAMES[o.game].label} 결과야. 이 결과와 오간 대사를 반영해서 역할극을 이어 줘.\n${o.n}: ${o.m.txt.n}\n${o.p}: ${o.m.txt.p}${o.m.board?`\n공용 카드: ${o.m.board}`:''}${o.stakes.n.length||o.stakes.p.length||o.m.ev.some(e=>e.t==='stake')?`\n판돈: ${['n','p'].map(w=>`${w==='n'?o.n:o.p} ${[...new Set([...o.stakes[w],...o.m.ev.filter(e=>e.w===w&&e.e).flatMap(e=>e.e)])].join('')||'칩'}`).join(', ')}`:''}${o.m.cheats.map(c=>`\n속임수: ${c.w==='n'?o.n:o.p}, ${c.text||c.t}${c.caught?' (들킴)':' (들키지 않음, 상대는 모름)'}`).join('')}\n결과: ${!o.m.win?'판정 없음':o.m.win==='d'?'무승부':(o.m.win==='n'?o.n:o.p)+' 승리'+(o.m.why?` (${o.m.why})`:'')})`;
 $('play').onclick=()=>{if(!run?.rec)run?.poke()};
@@ -983,7 +987,7 @@ function paintUI(x){
     if(s&&s.naturalWidth){const q=2*r/Math.min(s.naturalWidth,s.naturalHeight),iw=s.naturalWidth*q,ih=s.naturalHeight*q;x.drawImage(s,-r-(iw-2*r)*.5,-r-(ih-2*r)*.18,iw,ih)}
     else{x.fillStyle='#f4f4f9';x.textAlign='center';x.textBaseline='middle';x.font=`700 ${parseFloat(st.fontSize)*sc}px ${st.fontFamily}`;x.fillText((im?$('n'+w).textContent[0]:av.textContent)||'',0,2)}
     x.restore();if(seat.classList.contains('lost')){x.fillStyle='rgba(20,8,12,.42)';x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
-    x.fillStyle='#f4f4f9';shadow('#000',6,1);text($('n'+w));text($('d'+w));text($('l'+w));plain();
+    x.fillStyle='#f4f4f9';shadow('#000',6,1);for(const q of['n','d','l']){x.fillStyle=cs($(q+w)).color;text($(q+w))}plain();
     const bu=$('b'+w),o=vis(bu);if(o>.01&&bu.textContent){const q=box(bu),c=cs(bu);x.globalAlpha=o;x.fillStyle=c.backgroundColor;rr(q,13);x.fill();x.beginPath();
       if(w==='n'){const y=q.top+32;x.moveTo(q.left+1,y-8);x.lineTo(q.left-9,y);x.lineTo(q.left+1,y+8)}else{const y=q.bottom-32;x.moveTo(q.right-1,y-8);x.lineTo(q.right+9,y);x.lineTo(q.right-1,y+8)}x.fill();x.fillStyle=c.color;text(bu);x.globalAlpha=1}
     const th=$('t'+w),p=vis(th);if(p>.01&&th.textContent){const q=box(th),c=cs(th),a=getComputedStyle(th,'::after'),v=k=>parseFloat(a.getPropertyValue(k));x.globalAlpha=p;x.fillStyle=c.backgroundColor;rr(q,22);x.fill();
@@ -1042,6 +1046,28 @@ async function record(o){
   $('vidShare').hidden=!file;$('vidShare').onclick=()=>navigator.share({files:[file]}).catch(()=>{});$('vidInfo').textContent=`${mp4?'MP4':'WebM'} 영상, ${(blob.size/1048576).toFixed(1)}MB`;$('dVid').showModal();
 }
 $('vidNo').onclick=()=>$('dVid').close();$('dVid').addEventListener('close',()=>$('vid').pause());
+
+/* ───────── 스크린샷 ─────────
+   영상과 같은 방법으로 버튼을 뺀 화면 한 장을 그린다. 3D 화면은 그려진 직후에만 읽을 수 있다 */
+let shooting=false;
+async function shoot(){
+  if(shooting)return;if(!G3)return toast('3D 화면이 켜지지 않아서 스크린샷을 찍을 수 없어요.');shooting=true;
+  const o=cur,done=$('play').classList.contains('done'),fail=()=>toast('스크린샷을 만들지 못했어요. 다시 눌러 주세요.');
+  try{
+    for(const w of['n','p']){const im=$('a'+w).querySelector('img');if(im)imgFor(im)}
+    const snap=()=>{const W=innerWidth,H=innerHeight,k=Math.min(Math.max(devicePixelRatio,2),3,4000/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);
+      const keep=REC;REC={c,k,x:c.getContext('2d')};try{recFrame()}finally{REC=keep}return c};
+    const c=REC?REC.c:await new Promise((f,no)=>{const t=setTimeout(()=>{G3.after(null);no(Error('frame'))},3000);G3.after(()=>{G3.after(null);clearTimeout(t);try{f(snap())}catch(e){no(e)}})});
+    if(!CALM)$('play').animate([{opacity:.15},{opacity:1}],260);
+    const blob=await new Promise(f=>c.toBlob(f,'image/png'));if(!blob)return fail();
+    const d=new Date(),z=v=>String(v).padStart(2,'0'),name=[o.n,o.p,GAMES[o.game].label,z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())].join('_').replace(/[^\p{L}\p{N}_-]+/gu,'')+'.png',url=URL.createObjectURL(blob);
+    if(!done){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return toast('스크린샷을 저장했어요.')}
+    const im=$('shot');if(im.src)URL.revokeObjectURL(im.src);im.src=url;const a=$('shotSave');a.href=url;a.download=name;
+    let file=null;try{file=new File([blob],name,{type:'image/png'});if(!navigator.canShare?.({files:[file]}))file=null}catch{file=null}
+    $('shotShare').hidden=!file;$('shotShare').onclick=()=>navigator.share({files:[file]}).catch(()=>{});$('dShot').showModal();
+  }catch(e){console.warn(e);fail()}finally{shooting=false}
+}
+$('cam').onclick=e=>{e.stopPropagation();shoot()};$('shotNo').onclick=()=>$('dShot').close();
 </script>
 </body>
 </html>
